@@ -42,7 +42,7 @@ with sync_playwright() as p:
   q.wait_for_function("document.querySelector('.cinema').dataset.phase==='return'")
   q.wait_for_function("document.querySelector('.cinema').dataset.phase==='idle'")
   q.keyboard.press('Tab')
-  q.locator('.intro-core .action').focus()
+  q.locator('.intro-core .film-action').focus()
   q.keyboard.press('Space')
   q.wait_for_function("document.querySelector('.cinema').dataset.phase==='dive'")
   results[width]=dict(idle=idle,active=active,stats=q.evaluate('stats'),heap=q.context.new_cdp_session(q).send('Runtime.getHeapUsage'))

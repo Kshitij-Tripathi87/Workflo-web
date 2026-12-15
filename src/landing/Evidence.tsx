@@ -151,7 +151,7 @@ export function Evidence({ reduced }: { reduced: boolean }) {
       aria-roledescription="carousel"
     >
       <div className="ev-head">
-        <h2>Example evidence</h2>
+        <h2>One order. Two charges.</h2>
         <div className="arrows">
           {[-1, 1].map((d) => (
             <button
@@ -165,6 +165,10 @@ export function Evidence({ reduced }: { reduced: boolean }) {
           ))}
         </div>
       </div>
+      <p className="record-lead">
+        In this checkout example, both requests succeeded. Inspect the ledger, the single-click control and
+        the receipt to see why the run failed verification.
+      </p>
       <div
         className="filmstrip"
         data-pointer="DRAG"

@@ -1,3 +1,7 @@
+# Historical baseline before the commercial revision
+
+See [current review](CINEMA-REVIEW.md) for the revised header, opening, product story and routes.
+
 # Workflo browser and build checks
 
 15 December 2026 • Production build served on loopback • Node 24.24.0 • Chromium 158.0.8127.0 • Playwright • Linux with SwiftShader

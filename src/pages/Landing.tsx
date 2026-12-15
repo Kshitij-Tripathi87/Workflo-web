@@ -1,5 +1,7 @@
 import "@fontsource/readex-pro/400.css";
 import "../landing/landing.css";
+import "../landing/studio.css";
+import { Assurance } from "../landing/Assurance";
 import { useCallback, useLayoutEffect, useState, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -42,18 +44,26 @@ export function Landing() {
     };
   }, [reduced]);
   return (
-    <div className="wf home">
-      {visible && <Navbar home={() => window.dispatchEvent(new Event("wf-home"))} />}
+    <div className="wf home" data-entered={visible}>
+      <Navbar home={() => window.dispatchEvent(new Event("wf-home"))} />
       <main>
         <Cursor />
         <Hero engine={engine} reduced={reduced} onStage={setVisible} />
         <div inert={!visible && !reduced}>
           <Story visible={visible} reduced={reduced} engine={engine} />
+          <Assurance />
           <Evidence reduced={reduced} />
           <section className="finale">
-            <h2>What should your next run prove?</h2>
+            <h2>Who checks the next change?</h2>
+            <p>
+              One agent can change code, call a service and update a deployment in minutes. Give the people
+              approving that work a record they can check. Bring a workflow to the early access programme.
+            </p>
             <Link className="action" to="/early-access">
-              Request access <Arrow angle={-45} />
+              Apply for early access <Arrow angle={-45} />
+            </Link>
+            <Link to="/docs" className="text-link">
+              Read the documentation <Arrow />
             </Link>
           </section>
           <Footer compact />

@@ -50,18 +50,29 @@ with sync_playwright() as p:
   if os.getenv('WIDTHS') and str(w) not in os.getenv('WIDTHS').split(','):continue
   page=create()
   wait=page.wait_for_timeout
-  phase('idle');wait(1200);snap('hero')
+  phase('idle')
+  if w not in (1440,390):
+   # Pause before a high-resolution screenshot can outlast the automatic entry cue.
+   page.locator('.motion-control').click()
+   assert page.get_by_label("Resume motion").is_visible()
+   page.mouse.move(10, 200)
+  wait(1200);snap('hero')
   def check_intro():
-   assert not page.locator('.mast').count()
-   assert page.locator('.cinema button').count()==1
-   actual=' '.join(page.locator('.cinema').inner_text().split())
-   assert actual=='Execution with proof Workflo coordinates AI agents, checks their work against your rules and shows the evidence behind each decision. Enter Workflo',actual
+   assert page.locator('.mast').is_visible()
+   assert page.locator('.cinema h1').get_attribute("aria-label")=="Your agents can execute. Can you prove the outcome?"
+   assert page.locator('.film-action').is_visible()
+   assert page.locator('.hero-links a').get_attribute('href')=='/early-access'
+   assert page.locator('.motion-control').is_visible()
+   media=page.evaluate("""()=>({still:document.querySelector('.exterior img').currentSrc.split('/').pop(),canvas:[document.querySelector('.optics').width,document.querySelector('.optics').height],video:document.querySelector('.dive').videoWidth})""")
+   print(w,media,flush=True)
+   if w==3840:assert media['still'].endswith('-3840.webp') and media['canvas']==[3840,2160]
+   if w<=990:assert media['still']=='plate-execute.webp'
   check_intro()
   if w==1440:
    phase('dive');wait(520);snap('dive-start');wait(2160);snap('dive-middle')
    page.wait_for_function("document.querySelector('.dive').currentTime>5.65");snap('endpoint')
   elif w==390:
-   page.get_by_role("button",name="Enter Workflo").tap()
+   page.get_by_role("button",name="Explore how it works").tap()
    phase("dive")
    page.keyboard.press("Escape")
   else:
@@ -82,13 +93,19 @@ with sync_playwright() as p:
     page.mouse.wheel(0,-60);wait(120)
     if page.locator('.cinema').get_attribute('data-phase')=='return':break
    phase('return');wait(1250);snap('return');phase('idle');wait(1050);snap('returned');check_intro()
-   page.locator('.intro-core .action').focus();page.keyboard.press('Enter');phase('dive')
+   page.locator('.intro-core .film-action').focus();page.keyboard.press('Enter');phase('dive')
    page.wait_for_function("document.querySelector('.dive').currentTime>3.25");page.mouse.wheel(0,300);phase('story')
    page.keyboard.press('Home');phase('return');phase('idle');wait(1150)
    if w==390:swipe(True)
    else:page.mouse.click(300,280)
    phase('dive');page.set_viewport_size(dict(width=h,height=w));wait(400)
    page.keyboard.press('Escape');phase('story');page.set_viewport_size(dict(width=w,height=h));wait(750)
+   page.locator('.assurance').scroll_into_view_if_needed()
+   page.get_by_role('button',name='Inconclusive',exact=True).click()
+   assert 'conflicting' in page.locator('.decision-copy').inner_text()
+   page.get_by_role('button',name='Production',exact=True).click()
+   assert 'approval' in page.locator('.assurance').inner_text()
+   snap('outcomes')
    top=page.locator('.evidence').evaluate('e=>e.offsetTop')
    scroll(top+24);snap('carousel')
    page.locator('.filmstrip').focus()
@@ -99,4 +116,4 @@ with sync_playwright() as p:
    scroll(h);snap('panel')
   record(str(w));page.close()
  b.close()
-print('Browser results',len(results),'Console',issues[:8])
+print('Browser results',len(results),'Console',issues[:8]);assert not [m for m in issues if 'ReadPixels' not in str(m)]

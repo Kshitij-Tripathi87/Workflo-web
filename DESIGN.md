@@ -4,7 +4,7 @@ Applies to the public Workflo marketing website in this repository. These are im
 
 ## Landing copy
 
-Show only “Execution with proof”, its supporting sentence and “Enter Workflo” on the opening film. Show navigation after entry. Keep scene labels focused on each agent and its responsibility. Identify illustrative evidence once per section. See the landing revision in MOTION_SPEC.md for changes to the original brief.
+The commercial brief supersedes the three-element intro. Put the full navigation on the first frame. Use the two-sentence question from A1, a short explanation, early access and a film action. Start wide outside the facility, enter the chamber, then separate the platform story from the illustrative checkout. Keep the agent names, responsibilities and lifecycle. Use one typographic hierarchy and avoid extra counters or diagnostic copy. Pricing is a proposal. Availability and production access require explicit qualification.
 
 ## Product and visual direction
 

@@ -201,7 +201,7 @@ export class WorkfloWebStack extends cdk.Stack {
         function handler(event) {
           var request = event.request;
           var path = request.uri.split("/")[1];
-          if (["product","how-it-works","docs","about","company","early-access","changelog"].indexOf(path) !== -1) {
+          if (["product","how-it-works","pricing","security","docs","about","company","early-access","changelog"].indexOf(path) !== -1) {
             request.uri = "/index.html";
           }
           return request;

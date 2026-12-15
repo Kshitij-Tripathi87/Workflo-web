@@ -4,9 +4,11 @@ Times in seconds. The supplied master brief sections 6–17 below define the num
 
 ## Landing revision • 15 December
 
-The revised opening takes precedence over the original loading, hero and banner directions below. Show the film immediately. Reveal the two title lines, supporting sentence and sole entry action with a 0.075 s stagger. Keep all words readable throughout. Navigation appears after entry and hides on return. Escape skips the film. The automatic entry, reverse film and 3.2 s threshold remain. Omit the loading panel, corner telemetry, pointer caption on entry, scene counters, moving text strip and duplicate footer navigation. Name the example in the narrative and evidence heading.
+The new commercial brief and header request take precedence. Keep a locked exterior three-quarter composition from the repository's execution plate. Resolve its 1600/2560/3840 variants by viewport, constrain phones to the smallest, and render atmospheric motion at device resolution within a UHD budget. Use a deliberate cut from exterior to interior behind an approaching octagonal portal. Move the projected structural ribs along the optical axis while the camera in the supplied 720p clip orbits the enclosure. This is a two-shot sequence. Never label the footage UHD. Do not crop the film with the old 1.35× zoom.
 
-## Planned adaptations
+Restore a persistent header, accessible pause and skip, and the new hero copy. Keep the 0.075 s stagger and 7.3 s first-visit cue. Pausing, focusing a control, using the navigation or returning home cancels auto-entry. The reverse path retraces the same portal. Keep the fixed 26° hardware camera and the original model poses, timings and damping. Use the full eight-step lifecycle. Reserve checkout for a worked example. The earlier brief below records the original direction.
+
+## Earlier adaptations (superseded where the landing revision differs)
 
 * The supplied film holds wide, moves around the enclosure, then jumps back out around 6 s. Use the stable wide section as a reversible idle plate and retime only the uninterrupted approach. Centre the camera framing through the move. Reverse exactly those frames for pull-out. This retains the real orbit, rather than manufacturing a straight dolly or joining the discontinuity. Reverse media includes a one-second handle for the specified cue. The post-dive overlay starts its .5 s delay relative to the endpoint reveal. Skip, fast-forward, reduced motion and media failure must all reach usable content.
 * No 1080p, HEVC or UHD export from 720p. Provide a compatible alternate codec for browsers without H.264. Use the existing locked GSAP, Three and Lenis versions with the project’s React 19 dependencies, a custom decoder and a keyboard-aware spring carousel.
@@ -846,7 +848,9 @@ Use `will-change` selectively, not globally.
 
 ---
 
-## Implementation notes and exceptions
+## Earlier implementation notes and exceptions
+
+The current build omits the blocking loader, boot labels and idle movie. It uses the exterior still and motion layer described above. The software renderer now allows 960 px. Historical cut timings below refer to the encoded media.
 
 * The three AV1 streams and H.264 fallbacks use the same 24 fps source. Idle is a 10 s retimed forward and reverse of the first 48 frames. The dive starts at frame 48, within the wide hold, and plays through 143 in 6.167 s. With only one wide take the cut can differ in mist and light. A 450 ms dissolve masks the handoff. The return includes a one-second head handle, then 5.167 s at 1.4×. The stop point is the real exterior close-up with an overlaid run explanation. The interactive chamber enters on first scroll. No separate interior dolly, HDR, HEVC, 1080p or UHD source was supplied. VP9 fallback idle is 896 × 504 at 18 fps. Rebuild the video cuts with qa/encode.sh and the original file.
 * Wheel, touch, keyboard and the logo support repeat visits. Home at scroll zero and the logo request an immediate return. Continuous wheel, arrow or touch intent needs 700 ms. Escape skips the film. The auto transition does not interrupt an open menu. The mechanical text cue is hidden on compact screens for reading space. The loading counter represents choreography only.

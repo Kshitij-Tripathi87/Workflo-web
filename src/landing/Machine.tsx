@@ -19,7 +19,7 @@ const modes = [
   "Verification",
   "Decision",
 ];
-const signal = ["CHECKOUT", "1 CHARGE", "2 CLICKS", "C-81   C-82", "2 ≠ 1", "FAILED"];
+const signal = ["TASK", "POLICY", "RUN", "OBSERVE", "CHECK", "RECEIPT"];
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
 function mix(p: number, field: number) {
   const i = Math.max(
@@ -175,7 +175,7 @@ function construct(scene: T.Scene, software: boolean) {
       c.fillRect(0, 0, 640, 400);
       c.fillStyle = "#c5d1cf";
       c.font = "30px monospace";
-      c.fillText("WF–042   /   EXAMPLE", 36, 62);
+      c.fillText("WORKFLO    /    EXECUTION", 36, 62);
       c.fillStyle = "#ff9956";
       c.font = "bold 77px monospace";
       c.fillText(signal[mode], 36, 212);
@@ -216,7 +216,7 @@ export default function Machine({
   useEffect(() => {
     const host = mount.current!,
       canvas = document.createElement("canvas");
-    const context = canvas.getContext("webgl2", { alpha: true, antialias: false });
+    const context = canvas.getContext("webgl2", { alpha: true, antialias: !compact });
     if (!context) return;
     const renderer = new T.WebGLRenderer({ canvas, context, alpha: true, antialias: true });
     renderer.outputColorSpace = T.SRGBColorSpace;
@@ -260,7 +260,7 @@ export default function Machine({
       cam.position.set(0, 0.34 * d, d);
       cam.lookAt(0, -0.03, 0);
       cam.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(devicePixelRatio, quality, (software ? 560 : 1800) / Math.max(w, h)));
+      renderer.setPixelRatio(Math.min(devicePixelRatio, quality, (software ? 960 : 3840) / Math.max(w, h)));
       renderer.setSize(w, h);
     }
     const observer = new ResizeObserver(resize);
@@ -277,7 +277,8 @@ export default function Machine({
       time = now;
       elapsed += dt;
       if (dt > 42 && quality > 0.75 && ++slow >= 12) {
-        quality = 0.75;
+        quality = Math.max(0.75, quality * 0.8);
+        slow = 0;
         resize();
       }
       model.update(progress.current, dt, elapsed / 1000);

@@ -1,7 +1,7 @@
 import { useRef, useLayoutEffect, useState, lazy, Suspense } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { agents, steps, records } from "../content/run";
+import { agents, lifecycle, records } from "../content/run";
 import { plateSrcSet } from "../scene/plates";
 import { Arrow } from "./Brand";
 import { decode } from "./decode";
@@ -38,7 +38,7 @@ function Sheet({ i }: { i: number }) {
       <h3>{title}</h3>
       <p>{copy}</p>
       <dl>
-        {steps.slice(i * 2, i * 2 + 2).map(([step, , key, value]) => (
+        {lifecycle.slice(i * 2, i * 2 + 2).map(([step, , key, value]) => (
           <div key={step}>
             <dt>{key}</dt>
             <dd>{value}</dd>
@@ -166,15 +166,16 @@ export function Story({
     <section
       className={"story" + (stacked ? " stacked" : "")}
       ref={ref}
-      aria-label="Illustrative checkout run"
+      aria-label="From intention to evidence"
       inert={!visible && !reduced}
     >
       <div className="stage" data-visible={visible && near}>
         <div className="opening">
           <div className="opening-inner">
-            <h2 data-about="">One order. Two charges.</h2>
+            <h2 data-about="">What did the agent actually change?</h2>
             <p>
-              In this example, a checkout test passes, but the customer pays twice. Four agents investigate.
+              A deployment can finish while the old version still serves traffic. Workflo connects the
+              action to a policy, checks the resulting state and records the evidence behind the decision.
             </p>
           </div>
         </div>
@@ -215,7 +216,7 @@ export function Story({
             <button
               className="mono"
               onClick={next}
-              aria-label={panel === 3 ? "Inspect evidence" : panel < 0 ? "Follow the run" : "Next agent"}
+              aria-label={panel === 3 ? "Explore outcomes" : panel < 0 ? "Follow the run" : "Next agent"}
             >
               <Arrow angle={90} />
             </button>

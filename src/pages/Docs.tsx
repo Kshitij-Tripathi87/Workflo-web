@@ -1,14 +1,14 @@
 import { Frame } from "./Frame";
 import { Link, useRouter } from "../lib/router";
 import { RuleExample } from "../components/RuleExample";
-import { agents, outcomes, records } from "../content/run";
+import { agents, lifecycle, outcomes, records } from "../content/run";
 import { RecordRows } from "../landing/Story";
 import { useState } from "react";
 const chapters = [
   [
     "start",
     "Getting started",
-    "Choose one observable rule",
+    "Your first verified execution",
     "Start with a non-production target and synthetic input. Write the expected state in terms a second person can check. Decide who can authorize the run and who will inspect it.",
     "Example rule — two clicks on Pay for one order must settle one charge. A successful request alone cannot establish that.",
   ],
@@ -30,7 +30,7 @@ const chapters = [
     "agents",
     "Agents",
     "Separate responsibilities",
-    "The four roles below describe one checkout run. Each role hands the next enough information to check its work.",
+    "Four roles share responsibility for a run. Each role hands the next enough information to check its work.",
     "An agent’s own summary is an observation to investigate. The decision depends on independently checkable state.",
   ],
   [
@@ -82,6 +82,34 @@ const chapters = [
     "Confirm the version, authentication method and enabled operations with your preview administrator. This public site does not publish a stable execution API or installation commands.",
     "For configuration review, record the target revision, runner, allowed tools, budget, acceptance rule and evidence location. Keep credentials in the approved secret store.",
   ],
+  [
+    "architecture",
+    "Architecture",
+    "Follow the evidence path",
+    "A workspace sets the team boundary. A project groups the target, workflows and policies. Each run references a particular workflow and an execution environment.",
+    "Trace a single attempt from the runner to the event record. The verification rule consumes observations and the receipt links the result to those inputs.",
+  ],
+  [
+    "security",
+    "Security and reliability",
+    "Review permissions before a run",
+    "List who may submit work, approve the target and read the evidence. Use separate identities for test and production where supported. Confirm how long records are retained.",
+    "Keep secrets out of exports. When an approval is missing, request it through your team’s normal process and start a fresh attempt.",
+  ],
+  [
+    "troubleshooting",
+    "Troubleshooting",
+    "Locate the first missing observation",
+    "Check the target revision, runner readiness, policy limits and observation timestamps. If an event is missing, establish whether the task was blocked or the evidence source failed.",
+    "For a timeout, preserve the partial record. Confirm the target state and the safety of a retry before running the action again.",
+  ],
+  [
+    "reference",
+    "Reference",
+    "Read the sample record",
+    "The JSON download under Evidence uses an illustrative flag, a run identifier and a list of records. Each record contains a title, the responsible agent and pairs of field names and values.",
+    "This is the file format used by the website example. Check the exact contract in your own build before integrating.",
+  ],
 ];
 export function Docs() {
   const { path } = useRouter();
@@ -90,10 +118,18 @@ export function Docs() {
   return (
     <Frame
       label="Documentation"
-      title="Execution guide."
-      lead="Early access concepts and an illustrative run for engineering teams."
+      title="Understand Workflo."
+      lead="Follow a sample workflow in your browser. Review the execution model, run an example check and inspect the evidence without connecting a repository."
     >
-      <section className="catalog guide">
+      <div className="switches">
+        <Link className="text-link" to="/docs/start#guide">
+          Get started
+        </Link>
+        <Link className="text-link" to="/docs/api#guide">
+          CLI and API availability <span>↗</span>
+        </Link>
+      </div>
+      <section id="guide" className="catalog guide">
         <nav className="catalog-list" aria-label="Guide">
           {chapters.map(([slug, name]) => (
             <Link key={slug} to={"/docs/" + slug} aria-current={slug === id ? "page" : undefined}>
@@ -105,6 +141,24 @@ export function Docs() {
           <h2>{title}</h2>
           <p>{text}</p>
           <p>{note}</p>
+          {id === "start" && (
+            <>
+              <ol className="quickstart">
+                {lifecycle.map(([name, body]) => (
+                  <li key={name}>
+                    <strong>{name}</strong> {body}
+                  </li>
+                ))}
+              </ol>
+              <h3>Try a decision locally</h3>
+              <p>
+                Leave the sandbox allowed. Choose one charge and a passed control to produce Verified.
+                Change the ledger to unavailable to see Inconclusive. If a check is blocked, inspect the
+                permission first.
+              </p>
+              <RuleExample />
+            </>
+          )}
           {(id === "verification" || id === "api") && <RuleExample />}
           {id === "evidence" && (
             <>
@@ -145,9 +199,22 @@ export function Docs() {
                 <strong>{a}</strong> · {b}
               </p>
             ))}
-          <Link to="/how-it-works" className="action">
-            Explore the example
-          </Link>
+          <details className="scope-note">
+            <summary>Prerequisites and scope</summary>
+            <p>
+              This guide uses the WF–042 browser example. It requires JavaScript and no account, credentials
+              or runner. For a real workflow, confirm the supported version, project access, provider and
+              policy with your administrator. Use synthetic data in the examples.
+            </p>
+          </details>
+          <div className="switches">
+            <Link to="/how-it-works" className="text-link">
+              Explore the lifecycle
+            </Link>
+            <Link to={id === "evidence" ? "/docs/decisions" : "/docs/evidence"} className="text-link">
+              {id === "evidence" ? "Interpret decisions" : "Inspect a receipt"}
+            </Link>
+          </div>
         </article>
       </section>
     </Frame>

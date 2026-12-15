@@ -6,7 +6,9 @@ import { decode } from "./decode";
 export const links = [
   ["Product", "/product"],
   ["How it works", "/how-it-works"],
+  ["Pricing", "/pricing"],
   ["Docs", "/docs"],
+  ["Security", "/security"],
   ["About", "/about"],
 ];
 export function Navbar({ home }: { home?: () => void }) {
@@ -50,7 +52,7 @@ export function Navbar({ home }: { home?: () => void }) {
     </Link>
   ));
   return (
-    <header ref={root} className="mast" onMouseLeave={() => toggle(false)}>
+    <header ref={root} className="mast">
       <Link
         to="/"
         aria-label="Workflo home"
@@ -68,13 +70,16 @@ export function Navbar({ home }: { home?: () => void }) {
         {rows}
       </nav>
       <Link to="/early-access" className="access">
-        <span data-decode="button">Request access</span>
+        <span data-decode="button">
+          Request <span className="nav-early">early </span>access
+        </span>
         <Arrow angle={-45} />
       </Link>
       <button
         ref={trigger}
         className="menu-switch"
         aria-expanded={open}
+        aria-controls={open ? "mobile-nav" : undefined}
         aria-label={open ? "Close menu" : "Open menu"}
         onMouseEnter={(e) => {
           if (matchMedia("(hover:hover)").matches && !e.buttons) {
@@ -95,7 +100,7 @@ export function Navbar({ home }: { home?: () => void }) {
         )}
       </button>
       {open && (
-        <nav className="menu-rows" aria-label="Mobile">
+        <nav className="menu-rows" aria-label="Mobile" id="mobile-nav">
           {rows}
         </nav>
       )}
