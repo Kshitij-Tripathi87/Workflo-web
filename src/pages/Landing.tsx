@@ -1,75 +1,64 @@
-import "@fontsource/readex-pro/300.css";
 import "@fontsource/readex-pro/400.css";
-import "@fontsource/readex-pro/500.css";
-import "@fontsource/readex-pro/600.css";
-import "@fontsource/readex-pro/700.css";
 import "../landing/landing.css";
-
-import { useEffect } from "react";
+import { useCallback, useLayoutEffect, useState, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
-import { Capabilities } from "../landing/Capabilities";
-import { Decision } from "../landing/Decision";
-import { Footer } from "../landing/Footer";
-import { FinalCta } from "../landing/FinalCta";
-import { Hero } from "../landing/Hero";
-import { HowItWorks } from "../landing/HowItWorks";
-import { setLenis } from "../landing/smooth";
 import { useReducedMotion } from "../lib/hooks";
-
+import { Navbar } from "../landing/Navbar";
+import { Hero } from "../landing/Hero";
+import { Story } from "../landing/Story";
+import { Evidence } from "../landing/Evidence";
+import { Cursor } from "../landing/Cursor";
+import { Footer } from "../landing/Footer";
+import { Link } from "../lib/router";
+import { Arrow } from "../landing/Brand";
 gsap.registerPlugin(ScrollTrigger);
-
-const TITLE = "workflo — release with proof";
-
 export function Landing() {
   const reduced = useReducedMotion();
-
-  useEffect(() => {
-    const previous = document.title;
-    document.title = TITLE;
-    return () => {
-      document.title = previous;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (reduced) return;
-
-    // One scroll engine: Lenis advances from the GSAP ticker, and ScrollTrigger
-    // reads Lenis scroll events. No second rAF loop is created.
-    const lenis = new Lenis({ autoRaf: false });
-    setLenis(lenis);
+  const [visible, setVisible] = useState(reduced);
+  const ref = useRef<Lenis | null>(null);
+  const engine = useCallback(() => ref.current, []);
+  useLayoutEffect(() => {
+    const prev = history.scrollRestoration;
+    history.scrollRestoration = "manual";
+    if (reduced)
+      return () => {
+        history.scrollRestoration = prev;
+      };
+    const lenis = new Lenis({ autoRaf: false, duration: 1 });
+    ref.current = lenis;
+    if (!history.state?.seen && !location.hash) lenis.stop();
+    const tick = (time: number) => lenis.raf(time * 1000);
     lenis.on("scroll", ScrollTrigger.update);
-
-    const update = (time: number) => {
-      lenis.raf(time * 1000);
-    };
-
-    gsap.ticker.add(update);
+    gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
-
     return () => {
-      gsap.ticker.remove(update);
+      gsap.ticker.remove(tick);
       gsap.ticker.lagSmoothing(500, 33);
-      setLenis(null);
       lenis.destroy();
+      ref.current = null;
+      history.scrollRestoration = prev;
     };
   }, [reduced]);
-
   return (
-    <>
-      <a href="#product" className="skip-link">
-        skip to content
-      </a>
-      <main id="main" className="landing">
-        <Hero />
-        <HowItWorks />
-        <Decision />
-        <Capabilities />
-        <FinalCta />
-        <Footer />
+    <div className="wf home">
+      <Navbar home={() => window.dispatchEvent(new Event("wf-home"))} />
+      <main>
+        <Cursor />
+        <Hero engine={engine} reduced={reduced} onStage={setVisible} />
+        <div inert={!visible && !reduced}>
+          <Story visible={visible} reduced={reduced} engine={engine} />
+          <Evidence reduced={reduced} />
+          <section className="finale">
+            <h2>What should your next run prove?</h2>
+            <Link className="action" to="/early-access">
+              Request access <Arrow angle={-45} />
+            </Link>
+          </section>
+          <Footer />
+        </div>
       </main>
-    </>
+    </div>
   );
 }

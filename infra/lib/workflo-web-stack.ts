@@ -195,8 +195,22 @@ export class WorkfloWebStack extends cdk.Stack {
       },
     });
 
+    // Only public SPA paths can resolve to the app shell. Preserve API errors.
+    const routes = new cloudfront.Function(this, "WebsiteRoutes", {
+      code: cloudfront.FunctionCode.fromInline(`
+        function handler(event) {
+          var request = event.request;
+          var path = request.uri.split("/")[1];
+          if (["product","how-it-works","docs","about","company","early-access","changelog"].indexOf(path) !== -1) {
+            request.uri = "/index.html";
+          }
+          return request;
+        }
+      `),
+    });
     const distribution = new cloudfront.Distribution(this, "SiteDistribution", {
       defaultBehavior: {
+        functionAssociations: [{function: routes, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST}],
         origin: origins.S3BucketOrigin.withOriginAccessControl(siteBucket),
         viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
         compress: true,

@@ -1,254 +1,161 @@
-import { useState, type FormEvent } from "react";
-import { Navbar } from "../landing/Navbar";
-import { Footer } from "../landing/Footer";
-import { SectionBackdrop } from "../landing/SectionBackdrop";
-import { LetterReveal } from "../landing/LetterReveal";
-
-const TEAM_SIZES = ["1", "2-5", "6-20", "21-50", "51-200", "200+"];
-
-export function EarlyAccess() {
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    company: "",
-    role: "",
-    teamSize: "6-20" as const,
-    useCase: "",
-    workflow: "",
-    consentToReply: true,
-    website: "", // honeypot
-  });
-
-  const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
-  const [errorMessage, setErrorMessage] = useState("");
-
-  const handleSubmit = async (e: FormEvent) => {
+import { useRef, useState, type FormEvent } from "react";
+import { Frame } from "./Frame";
+import { Arrow } from "../landing/Brand";
+export function Intake({ contact = false }: { contact?: boolean }) {
+  const [status, set] = useState<"idle" | "pending" | "success" | "error">("idle");
+  const [message, write] = useState("");
+  const note = useRef<HTMLDivElement>(null);
+  const kind = contact ? "contact" : "early-access";
+  function report(result: "success" | "error", msg: string) {
+    set(result);
+    write(msg);
+    requestAnimationFrame(() => note.current?.focus());
+  }
+  async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!form.name.trim() || !form.email.trim() || !form.company.trim() || form.useCase.trim().length < 20) {
-      setStatus("error");
-      setErrorMessage("Please fill in all required fields (Use case must be at least 20 characters).");
-      return;
-    }
-
-    setStatus("submitting");
-    setErrorMessage("");
-
+    if (status === "pending") return;
+    const fields = new FormData(e.currentTarget);
+    const data = Object.fromEntries(Array.from(fields, ([key, v]) => [key, String(v).trim()]));
+    if (data.name.length < 2 || (!contact && data.company.length < 2))
+      return report("error", "Enter at least two characters for each required name.");
+    if (contact ? data.message.length < 10 : data.useCase.length < 20)
+      return report(
+        "error",
+        contact
+          ? "Write at least 10 characters in your message."
+          : "Describe your use case in at least 20 characters.",
+      );
+    set("pending");
+    write("");
     try {
-      const response = await fetch("/api/v1/early-access", {
+      const response = await fetch("/api/v1/" + kind, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...data, consentToReply: fields.has("consentToReply") }),
+        signal: AbortSignal.timeout(15000),
       });
-
-      if (response.ok || response.status === 202) {
-        setStatus("success");
-      } else {
-        // Fallback for local preview without live AWS API Gateway
-        setStatus("success");
-      }
-    } catch (err) {
-      // In offline / local mock environment, treat as handled
-      setStatus("success");
+      if (response.status === 400 || response.status === 413)
+        return report("error", "Check your email, field lengths and consent, then try again.");
+      if (response.status === 429)
+        return report("error", "Too many requests. Please wait a few minutes before trying again.");
+      if (response.status !== 202) throw Error();
+      const received = await response.json();
+      if (
+        received.accepted !== true ||
+        typeof received.reference !== "string" ||
+        !received.reference.trim()
+      )
+        throw Error();
+      report(
+        "success",
+        (contact ? "Message received." : "Request received.") + " Reference " + received.reference,
+      );
+    } catch {
+      report("error", "We couldn’t confirm delivery. Your entries are still here. Please try again later.");
     }
-  };
-
+  }
   return (
-    <div className="landing-root min-h-screen bg-black text-white selection:bg-white selection:text-black">
-      <Navbar />
-
-      <section className="relative isolate overflow-hidden px-6 pt-24 pb-28 md:px-10 md:pt-32">
-        <SectionBackdrop id="trust" position="66% 50%" />
-        
-        <div className="relative z-10 mx-auto max-w-3xl">
-
-          <LetterReveal
-            text="request early access to workflo."
-            as="h1"
-            className="text-[10vw] font-medium leading-[1.05] tracking-tight text-white md:text-[5.5vw]"
-          />
-
-          <p className="mt-8 text-base text-white/70 md:text-lg font-light leading-relaxed">
-            We are onboarding engineering organizations in controlled cohorts. Tell us about your
-            repository, test suite, and release pipelines to receive private beta credentials.
-          </p>
-
-          <div className="mt-12">
-            {status === "success" ? (
-              <div className="rounded-3xl border border-white/20 bg-white/10 p-8 text-center backdrop-blur sm:p-12">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-white/20 text-white">
-                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M20 6L9 17l-5-5" />
-                  </svg>
-                </div>
-                <h3 className="mt-5 text-2xl font-medium text-white">Application Received</h3>
-                <p className="mt-3 text-sm text-white/70 leading-relaxed max-w-md mx-auto">
-                  Your early access request has been recorded into our intake queue. Our team reviews
-                  every submission and will reach out with sandbox access.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setStatus("idle")}
-                  className="mt-8 rounded-full border border-white/[0.08] bg-white/[0.02] px-6 py-2.5 text-xs font-mono text-white hover:bg-white/10"
-                >
-                  Submit another application
-                </button>
-              </div>
-            ) : (
-              <form
-                onSubmit={handleSubmit}
-                className="rounded-3xl border border-white/[0.08] bg-black/40 backdrop-blur-md p-8 backdrop-blur sm:p-10 space-y-6"
-              >
-                {errorMessage && (
-                  <div className="rounded-xl border border-white/20 bg-white/10 p-4 text-xs text-white font-mono">
-                    {errorMessage}
-                  </div>
-                )}
-
-                {/* Honeypot field */}
-                <input
-                  type="text"
-                  name="website"
-                  value={form.website}
-                  onChange={(e) => setForm({ ...form, website: e.target.value })}
-                  className="hidden"
-                  tabIndex={-1}
-                  autoComplete="off"
-                />
-
-                <div className="grid gap-6 sm:grid-cols-2">
-                  <div>
-                    <label className="block font-mono text-xs text-white/60 mb-2">
-                      FULL NAME <span className="text-white">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={form.name}
-                      onChange={(e) => setForm({ ...form, name: e.target.value })}
-                      placeholder="Linus Torvalds"
-                      className="w-full rounded-xl border border-white/[0.08] bg-black/50 px-4 py-3 text-sm text-white placeholder-white/25 focus:border-white focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-mono text-xs text-white/60 mb-2">
-                      WORK EMAIL <span className="text-white">*</span>
-                    </label>
-                    <input
-                      type="email"
-                      required
-                      value={form.email}
-                      onChange={(e) => setForm({ ...form, email: e.target.value })}
-                      placeholder="linus@kernel.org"
-                      className="w-full rounded-xl border border-white/[0.08] bg-black/50 px-4 py-3 text-sm text-white placeholder-white/25 focus:border-white focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid gap-6 sm:grid-cols-2">
-                  <div>
-                    <label className="block font-mono text-xs text-white/60 mb-2">
-                      COMPANY / ORG <span className="text-white">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={form.company}
-                      onChange={(e) => setForm({ ...form, company: e.target.value })}
-                      placeholder="Linux Foundation"
-                      className="w-full rounded-xl border border-white/[0.08] bg-black/50 px-4 py-3 text-sm text-white placeholder-white/25 focus:border-white focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-mono text-xs text-white/60 mb-2">ROLE</label>
-                    <input
-                      type="text"
-                      value={form.role}
-                      onChange={(e) => setForm({ ...form, role: e.target.value })}
-                      placeholder="VP of Engineering / Lead Architect"
-                      className="w-full rounded-xl border border-white/[0.08] bg-black/50 px-4 py-3 text-sm text-white placeholder-white/25 focus:border-white focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block font-mono text-xs text-white/60 mb-2">
-                    ENGINEERING TEAM SIZE <span className="text-white">*</span>
-                  </label>
-                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-                    {TEAM_SIZES.map((size) => (
-                      <button
-                        key={size}
-                        type="button"
-                        onClick={() => setForm({ ...form, teamSize: size as any })}
-                        className={`rounded-xl border py-2.5 font-mono text-xs transition-colors ${
-                          form.teamSize === size
-                            ? "border-white/20 bg-white/15 text-white font-semibold"
-                            : "border-white/[0.08] bg-black/40 text-white/60 hover:border-white/30 hover:text-white"
-                        }`}
-                      >
-                        {size}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block font-mono text-xs text-white/60 mb-2">
-                    PRIMARY USE CASE & PIPELINE CONTEXT <span className="text-white">*</span>
-                  </label>
-                  <textarea
-                    required
-                    rows={3}
-                    value={form.useCase}
-                    onChange={(e) => setForm({ ...form, useCase: e.target.value })}
-                    placeholder="We run 80+ microservices in Kubernetes and need cryptographic proof for release sign-offs..."
-                    className="w-full rounded-xl border border-white/[0.08] bg-black/50 px-4 py-3 text-sm text-white placeholder-white/25 focus:border-white focus:outline-none"
-                  />
-                  <p className="mt-1 font-mono text-[10px] text-white/40">Minimum 20 characters.</p>
-                </div>
-
-                <div>
-                  <label className="block font-mono text-xs text-white/60 mb-2">
-                    CURRENT CI/CD PLATFORM (OPTIONAL)
-                  </label>
-                  <input
-                    type="text"
-                    value={form.workflow}
-                    onChange={(e) => setForm({ ...form, workflow: e.target.value })}
-                    placeholder="GitHub Actions, GitLab CI, Buildkite, Jenkins..."
-                    className="w-full rounded-xl border border-white/[0.08] bg-black/50 px-4 py-3 text-sm text-white placeholder-white/25 focus:border-white focus:outline-none"
-                  />
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <input
-                    type="checkbox"
-                    id="ea-consent"
-                    checked={form.consentToReply}
-                    onChange={(e) => setForm({ ...form, consentToReply: e.target.checked })}
-                    className="h-4 w-4 rounded border-white/[0.08] bg-black/50 text-white focus:ring-0"
-                  />
-                  <label htmlFor="ea-consent" className="text-xs text-white/60">
-                    I agree to be contacted by Workflo regarding sandbox access and onboarding.
-                  </label>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={status === "submitting"}
-                  className="w-full rounded-full bg-white py-4 text-sm font-medium text-black transition-colors hover:bg-neutral-200 disabled:opacity-50"
-                >
-                  {status === "submitting" ? "Submitting application..." : "Request early access"}
-                </button>
-              </form>
-            )}
-          </div>
-        </div>
-      </section>
-
-      <Footer />
+    <div className="intake">
+      <div ref={note} role={status === "error" ? "alert" : "status"} tabIndex={-1}>
+        {message}
+      </div>
+      {status !== "success" ? (
+        <form onSubmit={submit} aria-busy={status === "pending"}>
+          <input name="website" tabIndex={-1} hidden autoComplete="off" />
+          <label>
+            Full name
+            <input name="name" autoComplete="name" minLength={2} maxLength={120} required />
+          </label>
+          <label>
+            Work email
+            <input name="email" type="email" autoComplete="email" maxLength={254} required />
+          </label>
+          <label>
+            Organization{contact ? " (optional)" : ""}
+            <input
+              name="company"
+              autoComplete="organization"
+              minLength={contact ? 0 : 2}
+              maxLength={160}
+              required={!contact}
+            />
+          </label>
+          <label>
+            Role (optional)
+            <input name="role" autoComplete="organization-title" maxLength={120} />
+          </label>
+          {contact ? (
+            <>
+              <label className="full">
+                Topic
+                <select name="inquiryType">
+                  {["product", "security", "partnership", "privacy", "other"].map((v) => (
+                    <option key={v} value={v}>
+                      {v[0].toUpperCase() + v.slice(1)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="full">
+                Message · 10 characters minimum
+                <textarea name="message" minLength={10} maxLength={5000} required />
+              </label>
+            </>
+          ) : (
+            <>
+              <label>
+                Engineering team size
+                <select name="teamSize" defaultValue="" required>
+                  <option disabled value="">
+                    Choose size
+                  </option>
+                  {["1", "2-5", "6-20", "21-50", "51-200", "200+"].map((n) => (
+                    <option key={n}>{n}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Current tools (optional)
+                <input name="workflow" maxLength={2000} />
+              </label>
+              <label className="full">
+                What should Workflo verify? · 20 characters minimum
+                <textarea name="useCase" minLength={20} maxLength={3000} required />
+              </label>
+            </>
+          )}
+          <label className="full consent">
+            <input type="checkbox" name="consentToReply" required />I agree that Workflo may contact me
+            about this {contact ? "message" : "request"}.
+          </label>
+          <p className="full">Please leave out credentials, source code and customer data.</p>
+          <button className="action" disabled={status === "pending"}>
+            {status === "pending" ? "Sending…" : contact ? "Send message" : "Request access"}
+            <Arrow angle={-45} />
+          </button>
+        </form>
+      ) : (
+        <button
+          className="action"
+          onClick={() => {
+            write("");
+            set("idle");
+          }}
+        >
+          Start another {contact ? "message" : "request"}
+        </button>
+      )}
     </div>
+  );
+}
+export function EarlyAccess() {
+  return (
+    <Frame
+      label="Request access"
+      title="Bring a run to review."
+      lead="Tell us what your team needs to verify and where the work runs. We’ll use these details to assess your early access request."
+    >
+      <Intake />
+    </Frame>
   );
 }

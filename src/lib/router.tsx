@@ -25,7 +25,10 @@ function readPath() {
 function scrollToHash(hash: string) {
   const el = document.getElementById(hash);
   if (el) {
-    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    el.scrollIntoView({
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      block: "start",
+    });
   }
 }
 
@@ -45,6 +48,7 @@ export function RouterProvider({ children }: { children: ReactNode }) {
     const changed = next !== readPath();
 
     if (changed) {
+      window.history.replaceState({ ...history.state, offset: window.scrollY }, "");
       window.history.pushState({}, "", next);
       setPath(next);
       window.scrollTo(0, 0);
