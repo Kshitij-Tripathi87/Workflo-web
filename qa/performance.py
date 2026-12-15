@@ -23,7 +23,7 @@ with sync_playwright() as p:
   })""")
   q.goto(os.getenv('SITE','http://127.0.0.1:5178'),wait_until='domcontentloaded')
   q.wait_for_function("document.querySelector('.cinema').dataset.phase==='idle'")
-  q.locator('.skip-film').click()
+  q.keyboard.press('Escape')
   q.wait_for_function("document.querySelector('.cinema').dataset.phase==='story'")
   q.wait_for_timeout(1300)
   idle=q.evaluate('sample()')

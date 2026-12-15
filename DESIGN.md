@@ -2,6 +2,10 @@
 
 Applies to the public Workflo marketing website in this repository. These are implementation constraints, not optional mood-board suggestions.
 
+## Landing copy
+
+Show only “Execution with proof”, its supporting sentence and “Enter Workflo” on the opening film. Show navigation after entry. Keep scene labels focused on each agent and its responsibility. Identify illustrative evidence once per section. See the landing revision in MOTION_SPEC.md for changes to the original brief.
+
 ## Product and visual direction
 
 Workflo is software trust infrastructure. The website should feel engineered, restrained, editorial and precise. The product, verification process and credible evidence are the subjects. Do not make it look like a generic AI startup template.

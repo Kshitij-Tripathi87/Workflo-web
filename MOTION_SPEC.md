@@ -2,6 +2,10 @@
 
 Times in seconds. The supplied master brief sections 6–17 below define the numeric contract. One home mount owns the intro, Lenis, ScrollTrigger and teardown. Route exit cancels pending timers, tickers, textures, videos and input listeners. Never put a second scroll engine in a child.
 
+## Landing revision • 15 December
+
+The revised opening takes precedence over the original loading, hero and banner directions below. Show the film immediately. Reveal the two title lines, supporting sentence and sole entry action with a 0.075 s stagger. Keep all words readable throughout. Navigation appears after entry and hides on return. Escape skips the film. The automatic entry, reverse film and 3.2 s threshold remain. Omit the loading panel, corner telemetry, pointer caption on entry, scene counters, moving text strip and duplicate footer navigation. Name the example in the narrative and evidence heading.
+
 ## Planned adaptations
 
 * The supplied film holds wide, moves around the enclosure, then jumps back out around 6 s. Use the stable wide section as a reversible idle plate and retime only the uninterrupted approach. Centre the camera framing through the move. Reverse exactly those frames for pull-out. This retains the real orbit, rather than manufacturing a straight dolly or joining the discontinuity. Reverse media includes a one-second handle for the specified cue. The post-dive overlay starts its .5 s delay relative to the endpoint reveal. Skip, fast-forward, reduced motion and media failure must all reach usable content.

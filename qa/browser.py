@@ -11,7 +11,7 @@ sizes=[(1440,900),(390,844),(375,812),(768,1024),(1920,1080),(2560,1440),(3840,2
 def snap(name):
  page.screenshot(path=out/f'{w}-{name}.jpg',quality=87,timeout=30000)
  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),name
- print(w,name,page.evaluate("[scrollY,document.querySelector('.cinema')?.dataset.phase,document.querySelector('.readout')?.innerText]"),flush=True)
+ print(w,name,page.evaluate("[scrollY,document.querySelector('.cinema')?.dataset.phase,document.querySelector('.stage-rail button')?.ariaLabel]"),flush=True)
 def phase(name):
  page.wait_for_function("x=>document.querySelector('.cinema')?.dataset.phase===x",arg=name,timeout=30000)
 def create(reduced=False):
@@ -50,20 +50,29 @@ with sync_playwright() as p:
   if os.getenv('WIDTHS') and str(w) not in os.getenv('WIDTHS').split(','):continue
   page=create()
   wait=page.wait_for_timeout
-  if w==1440:wait(1240);snap('loader')
-  phase('idle');wait(2570);snap('hero')
+  phase('idle');wait(1200);snap('hero')
+  def check_intro():
+   assert not page.locator('.mast').count()
+   assert page.locator('.cinema button').count()==1
+   actual=' '.join(page.locator('.cinema').inner_text().split())
+   assert actual=='Execution with proof Workflo coordinates AI agents, checks their work against your rules and shows the evidence behind each decision. Enter Workflo',actual
+  check_intro()
   if w==1440:
    phase('dive');wait(520);snap('dive-start');wait(2160);snap('dive-middle')
    page.wait_for_function("document.querySelector('.dive').currentTime>5.65");snap('endpoint')
   elif w==390:
-   page.locator('.menu-switch').tap();wait(850);snap('menu');page.keyboard.press('Escape')
-   if page.locator('.cinema').get_attribute('data-phase')=='idle':page.locator('.skip-film').tap(force=True)
+   page.get_by_role("button",name="Enter Workflo").tap()
+   phase("dive")
+   page.keyboard.press("Escape")
   else:
    page.keyboard.press('Escape')
   phase('story');wait(800)
   if w in [1440,390]:
    snap('opening')
-   if w==390:swipe(True);wait(500);assert page.evaluate('scrollY>0')
+   assert page.locator('.mast').is_visible()
+   if w==390:
+    page.locator('.menu-switch').tap();wait(850);snap('menu');page.keyboard.press('Escape')
+    swipe(True);wait(500);assert page.evaluate('scrollY>0')
    for n,(t,label) in enumerate([(1,'analyst'),(1.5,'define'),(2,'explorer'),(2.5,'execute'),(3,'judge'),(3.5,'verify'),(4,'reporter')]):
     scroll(round((t-.21 if w==390 and t%1 else t)*h));snap(label)
    record(str(w)+'-story')
@@ -72,7 +81,7 @@ with sync_playwright() as p:
    for i in range(12):
     page.mouse.wheel(0,-60);wait(120)
     if page.locator('.cinema').get_attribute('data-phase')=='return':break
-   phase('return');wait(1250);snap('return');phase('idle');wait(1050);snap('returned')
+   phase('return');wait(1250);snap('return');phase('idle');wait(1050);snap('returned');check_intro()
    page.locator('.intro-core .action').focus();page.keyboard.press('Enter');phase('dive')
    page.wait_for_function("document.querySelector('.dive').currentTime>3.25");page.mouse.wheel(0,300);phase('story')
    page.keyboard.press('Home');phase('return');phase('idle');wait(1150)

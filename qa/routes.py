@@ -21,7 +21,10 @@ with sync_playwright() as p:
    if path=='/':
     assert q.locator('video').count()==0
     assert q.locator('article.sheet').count()==4
-    q.locator('.intro-core button').click()
+    assert q.locator('.mast').count()==0
+    assert q.get_by_role('heading', name='Execution with proof').is_visible()
+    q.get_by_role('button',name='Enter Workflo').click()
+    q.locator('.mast').wait_for()
     q.locator('.filmstrip').scroll_into_view_if_needed()
     q.locator('[aria-label="Next record"]').click()
     assert q.locator('.filmstrip article[aria-hidden=false] h3').inner_text()=='Ledger extract'

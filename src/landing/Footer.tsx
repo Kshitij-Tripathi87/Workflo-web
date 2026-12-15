@@ -1,7 +1,13 @@
 import { Brand } from "./Brand";
 import { Link } from "../lib/router";
 import { links } from "./Navbar";
-export function Footer() {
+export function Footer({ compact = false }: { compact?: boolean }) {
+  if (compact)
+    return (
+      <footer className="wf-footer">
+        <small>© {new Date().getFullYear()} Workflo</small>
+      </footer>
+    );
   return (
     <footer className="wf-footer">
       <Link to="/">

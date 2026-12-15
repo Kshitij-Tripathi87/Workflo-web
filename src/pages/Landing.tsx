@@ -16,7 +16,7 @@ import { Arrow } from "../landing/Brand";
 gsap.registerPlugin(ScrollTrigger);
 export function Landing() {
   const reduced = useReducedMotion();
-  const [visible, setVisible] = useState(reduced);
+  const [visible, setVisible] = useState(false);
   const ref = useRef<Lenis | null>(null);
   const engine = useCallback(() => ref.current, []);
   useLayoutEffect(() => {
@@ -43,7 +43,7 @@ export function Landing() {
   }, [reduced]);
   return (
     <div className="wf home">
-      <Navbar home={() => window.dispatchEvent(new Event("wf-home"))} />
+      {visible && <Navbar home={() => window.dispatchEvent(new Event("wf-home"))} />}
       <main>
         <Cursor />
         <Hero engine={engine} reduced={reduced} onStage={setVisible} />
@@ -56,7 +56,7 @@ export function Landing() {
               Request access <Arrow angle={-45} />
             </Link>
           </section>
-          <Footer />
+          <Footer compact />
         </div>
       </main>
     </div>

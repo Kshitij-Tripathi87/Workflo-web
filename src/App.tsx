@@ -11,7 +11,7 @@ import { Frame } from "./pages/Frame";
 import { Navbar } from "./landing/Navbar";
 import { Footer } from "./landing/Footer";
 const routes: Record<string, [string, () => React.ReactElement]> = {
-  "/": ["Execution assurance", Landing],
+  "/": ["Execution with proof", Landing],
   "/product": ["Product", Product],
   "/how-it-works": ["How it works", HowItWorks],
   "/about": ["About", About],

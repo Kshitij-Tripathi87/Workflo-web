@@ -32,9 +32,7 @@ function Sheet({ i }: { i: number }) {
   return (
     <article className="sheet">
       <div className="mono sheet-label">
-        <span>
-          0{i + 1} / {label}
-        </span>
+        <span>{label}</span>
         <b>{name}</b>
       </div>
       <h3>{title}</h3>
@@ -64,7 +62,6 @@ export function Story({
   const compact = useMediaQuery("(max-width:990px)");
   const short = useMediaQuery("(max-height:610px)");
   const stacked = reduced || short;
-  const [chapter, setChapter] = useState(0);
   const [panel, setPanel] = useState(-1);
   const [near, setNear] = useState(false);
   const [inFrame, setInFrame] = useState(false);
@@ -122,7 +119,6 @@ export function Story({
           i < nearest - 1 ? 0 : i === 0 ? 1 : smooth(clamp((ch - i + 0.68) / 0.36)),
         );
       });
-      setChapter(nearest);
       progress.current = clamp((raw - 1) / 3.6) * 4.6;
     }
     const update = (_: number, dt: number) => {
@@ -176,11 +172,9 @@ export function Story({
       <div className="stage" data-visible={visible && near}>
         <div className="opening">
           <div className="opening-inner">
-            <div className="mono">Illustrative run &nbsp; / &nbsp; WF–042</div>
             <h2 data-about="">One order. Two charges.</h2>
             <p>
-              A checkout test exits successfully. The customer pays twice. Follow four agents as they check
-              what happened.
+              In this example, a checkout test passes, but the customer pays twice. Four agents investigate.
             </p>
           </div>
         </div>
@@ -197,10 +191,6 @@ export function Story({
                 <Chamber active={near && inFrame} compact={compact} progress={progress} />
               </Suspense>
             )}
-            <div className="readout mono">
-              <i /> WF–042 &nbsp; / &nbsp; {steps[chapter][0]} {chapter === 6 ? " + Prove" : ""} &nbsp; ·
-              &nbsp; 0{chapter + 1} / 07
-            </div>
           </div>
         )}
         <div className="sheets">
@@ -222,8 +212,11 @@ export function Story({
                 <i key={name} className={panel >= i ? "lit" : ""} />
               ))}
             </div>
-            <button className="mono" onClick={next}>
-              {panel === 3 ? "Inspect evidence" : panel < 0 ? "Follow the run" : "Next agent"}{" "}
+            <button
+              className="mono"
+              onClick={next}
+              aria-label={panel === 3 ? "Inspect evidence" : panel < 0 ? "Follow the run" : "Next agent"}
+            >
               <Arrow angle={90} />
             </button>
           </div>
