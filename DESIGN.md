@@ -19,14 +19,14 @@ Reference sites may inform spacing, hierarchy, density and interaction anatomy. 
 Do not introduce:
 - Purple, violet, rainbow or multicolour gradients.
 - CSS linear, radial or conic gradients, gradient text, glow effects or neon lighting.
-- Radial background orbs, blurred blobs, dot grids, decorative fine grids, animated grain, scanlines or artificial CRT effects.
+- Radial background orbs, blurred blobs, dot grids, decorative fine grids, artificial CRT effects outside the restrained film and telemetry specified in MOTION_SPEC.md.
 - Pure #000000 or pure #FFFFFF as large page backgrounds or dominant text surfaces.
 - Generic AI-generated illustrations, abstract 3D blobs, random floating shapes or irrelevant stock imagery.
 - Emoji, decorative icon clusters, gratuitous line icons or invented brand marks.
 - Pills for ordinary buttons, labels or statuses; use restrained rectangular controls.
 - Cards inside cards, repeated outlined panels, excessive drop shadows or generic three-column feature grids.
 - Decorative eyebrow labels above every heading, fake terminal output, fake dashboards, fake customer logos, invented metrics or testimonial quotes.
-- Autoplaying decorative animations, jitter, bounce, cursor-following effects or movement that competes with reading.
+- Autoplaying decorative animations outside the opening film, bounce, pointer effects outside entry and drag or movement that competes with reading.
 - Extra copy added merely to fill space. Every visible sentence must explain the product, evidence, trust boundary, next action or a real limitation.
 
 Never use a visual trick to imply a capability the product does not have.
@@ -124,7 +124,7 @@ The approved motion stack is GSAP/ScrollTrigger and Lenis. Keep one coherent scr
 ## Design review checklist
 
 - [ ] The result remains recognisably Workflo.
-- [ ] No gradient, glow, orb, grid, grain, scanline or decorative noise was introduced.
+- [ ] No gradient, glow, orb, grid or off-spec decorative noise was introduced.
 - [ ] Approved font roles and restrained palette are used.
 - [ ] No unnecessary cards, pills, icon clusters, badges or filler copy.
 - [ ] Imagery is relevant, coherent and accurately described.
@@ -133,3 +133,7 @@ The approved motion stack is GSAP/ScrollTrigger and Lenis. Keep one coherent scr
 - [ ] Desktop, mobile, keyboard and reduced-motion views were inspected.
 - [ ] Image dimensions support any advertised resolution claim.
 - [ ] No placeholder, invented metric or unsupported claim reaches production.
+
+## December cinematic lock
+
+The approved film, restrained 0.07 grain, local scan, entry and drag captions and mobile horizontal sheets in MOTION_SPEC.md override earlier exclusions in those specific contexts. Use the glass chamber in architectural light. Keep ceilings and reflections visible. Preserve the source aspect ratio. Use #17191a, #24282a and #343a3d for steel, #e9e6df for paper, #a9aaa5 for concrete and #ff914d for active signals. No gradients. Use an 8px spacing rhythm with 5vw gutters, a bounded reading measure and large, optically tracked sentence case. Keep the chamber above the evidence on compact screens. Use one angular W drawn as a folded path in the masthead and favicon. Keep interactive targets at least 44px high.

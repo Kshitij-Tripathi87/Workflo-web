@@ -5,20 +5,20 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "node build.mjs",
-    "test": "tsx --test src/handlers/*.test.ts"
+    "test": "node --import tsx --test src/handlers/*.test.ts"
   },
   "dependencies": {
-    "@aws-sdk/client-dynamodb": "^3.800.0",
-    "@aws-sdk/client-sqs": "^3.800.0",
-    "@aws-sdk/lib-dynamodb": "^3.800.0",
-    "@aws-sdk/client-sesv2": "^3.800.0",
-    "zod": "^3.24.2"
+    "@aws-sdk/client-dynamodb": "3.1190.0",
+    "@aws-sdk/client-sesv2": "3.1190.0",
+    "@aws-sdk/client-sqs": "3.1190.0",
+    "@aws-sdk/lib-dynamodb": "3.1190.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "@types/aws-lambda": "^8.10.149",
-    "@types/node": "^24.0.0",
-    "typescript": "^5.9.3",
-    "esbuild": "^0.25.0",
-    "tsx": "^4.19.3"
+    "@types/aws-lambda": "8.10.165",
+    "@types/node": "24.19.5",
+    "esbuild": "0.25.12",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3"
   }
 }

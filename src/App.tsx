@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { RouterProvider, useRouter } from "./lib/router";
+import { useLayoutEffect } from "react";
+import { RouterProvider, useRouter, Link } from "./lib/router";
 import { Landing } from "./pages/Landing";
 import { Product } from "./pages/Product";
 import { HowItWorks } from "./pages/HowItWorks";
@@ -7,27 +7,45 @@ import { About } from "./pages/About";
 import { Docs } from "./pages/Docs";
 import { EarlyAccess } from "./pages/EarlyAccess";
 import { Changelog } from "./pages/Changelog";
-
+import { Frame } from "./pages/Frame";
+import { Navbar } from "./landing/Navbar";
+import { Footer } from "./landing/Footer";
+const routes: Record<string, [string, () => React.ReactElement]> = {
+  "/": ["Execution assurance", Landing],
+  "/product": ["Product", Product],
+  "/how-it-works": ["How it works", HowItWorks],
+  "/about": ["About", About],
+  "/company": ["About", About],
+  "/docs": ["Documentation", Docs],
+  "/early-access": ["Request access", EarlyAccess],
+  "/changelog": [
+    "Changelog",
+    () => (
+      <>
+        <Navbar />
+        <main>
+          <Changelog />
+        </main>
+        <Footer />
+      </>
+    ),
+  ],
+};
 function RouteView() {
   const { path } = useRouter();
-
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [path]);
-
-  const cleanPath = path === "/" ? "/" : path.replace(/\/+$/, "");
-
-  if (cleanPath === "/") return <Landing />;
-  if (cleanPath === "/product") return <Product />;
-  if (cleanPath === "/how-it-works") return <HowItWorks />;
-  if (cleanPath === "/about" || cleanPath === "/company") return <About />;
-  if (cleanPath === "/docs" || cleanPath.startsWith("/docs")) return <Docs />;
-  if (cleanPath === "/early-access") return <EarlyAccess />;
-  if (cleanPath === "/changelog") return <Changelog />;
-
-  return <Product />;
+  const [title, Page] = routes[path.startsWith("/docs/") ? "/docs" : path] ?? ["Page not found", null];
+  useLayoutEffect(() => {
+    document.title = title + " — Workflo";
+    window.scrollTo(0, history.state?.offset ?? 0);
+  }, [path, title]);
+  return Page ? (
+    <Page />
+  ) : (
+    <Frame label="404" title="Page not found." lead="This address does not match a Workflo page.">
+      <Link to="/">Back to Workflo</Link>
+    </Frame>
+  );
 }
-
 export function App() {
   return (
     <RouterProvider>

@@ -1,13 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { build } from "esbuild";
 
-const handlers = [
-  "contact",
-  "early-access",
-  "health",
-  "dispatch-notification",
-  "notify",
-];
+const handlers = ["contact", "early-access", "health", "dispatch-notification", "notify"];
 
 await mkdir("dist/handlers", { recursive: true });
 for (const handler of handlers) {
@@ -19,6 +13,9 @@ for (const handler of handlers) {
     platform: "node",
     target: "node26",
     format: "esm",
+    banner: {
+      js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);",
+    },
     treeShaking: true,
     sourcemap: false,
     legalComments: "none",

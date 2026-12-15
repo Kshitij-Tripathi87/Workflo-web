@@ -1,41 +1,50 @@
-# Workflo — release with proof
+# Workflo — execution assurance
 
-Marketing site for Workflo. A single scrolling page built from five photographic plates: the hero is image-only (no 3D scene, no particle or shape canvas), typography and motion carry the story, and every section sits on a photograph.
+A cinematic product walkthrough built with React 19, TypeScript and Vite. The checkout example is illustrative. Its five records are local fixtures. No visitor action can run an agent or charge a card.
 
-## Stack
+## Start locally
 
-| Layer | Implementation |
-|---|---|
-| Frontend | React 19, TypeScript, Vite, Tailwind CSS v4 |
-| Motion | GSAP + ScrollTrigger, Lenis driven from `gsap.ticker` |
-| Type | Readex Pro (display), Archivo (body), IBM Plex Mono (metadata) |
-| Assets | WebP plates in `public/images/`, 1600 × 900 native plus 2560/3840 derivatives |
+Use Node 24 for the site, Node 26 for deployment parity with the Lambda handlers, and npm lockfiles for installs.
 
-Motion is transform/opacity only and honours `prefers-reduced-motion`. The phase model in `src/landing/motion/phases.ts` is the single source of hero timing.
-
-## Local development
-
-```bash
-npm install
-npm run dev       # http://127.0.0.1:5178
-npm run typecheck
-npm run build     # typecheck + production build into dist/
+```sh
+npm ci
+npm run dev -- --host 127.0.0.1
+npm run build
+npm run preview -- --host 127.0.0.1
 ```
 
-Unit tests for the phase model and booking-destination resolution run on Bun:
+The development server and preview listen on port 5178. For local tests of intake, use the isolated harness below. A static-only preview correctly displays a delivery error without a backend.
 
-```bash
-bun test
+## Find a surface
+
+| Path | Source and behavior |
+| --- | --- |
+| / | Landing owns the Lenis ticker. Hero controls entry and exit. Story coordinates four sheets, seven plates and a lazy Three.js scene. Evidence handles record selection. |
+| /product | Eleven product concepts, the decision example and five outcomes |
+| /how-it-works | Step through one run from Connect to Prove |
+| /docs and /docs/evidence | Concept guide, interactive rule illustration and downloadable example JSON |
+| /early-access, /about | Access and contact via the same origin. Company is an alias for About. |
+| /changelog | Existing public planning status |
+
+Start with [the implementation assessment](docs/ASSESSMENT.md), [design](DESIGN.md), [motion](MOTION_SPEC.md), [security](SECURITY.md) and [verification](docs/VERIFICATION.md). See [architecture](ARCHITECTURE.md), [API](API.md) and [deployment](AWS_DEPLOYMENT.md) before changing delivery. Older phase and booking modules remain outside the active route graph. Their tests do not demonstrate scroll behavior.
+
+## Verify
+
+```sh
+bash qa/preflight.sh
+bun test ./src/landing/motion/phases.test.ts ./src/content/booking.test.ts
+detect-secrets scan --no-verify --exclude-files '(^|/)(package-lock.json|bun.lock)'
+detect-secrets scan --no-verify --all-files dist
 ```
 
-## Booking destination
+The preflight builds the three packages, runs npm audits, tests, CDK synthesis and template assertions. CDK synthesis uses a dummy account and does not deploy. For the browser suite use Python Playwright and installed Chromium. CHROME_PATH optionally selects an executable. Keep the built preview running in another terminal on port 5178.
 
-Every "book a demo" CTA reads from `src/content/booking.ts`. Set `VITE_BOOKING_URL` (copy `.env.example` to `.env`) to an absolute `https://` scheduler link or a `mailto:` link; invalid values fall back instead of shipping a broken href. With no value configured the CTA opens a message to the maintainer address — a placeholder, not a workflo-owned inbox.
+```sh
+python qa/browser.py
+python qa/routes.py
+python qa/performance.py
+```
 
-## Content status
+For isolated form integration run `node qa/intake-server.mjs` from the root after preflight. In another terminal run `python qa/forms.py`. The loopback harness serves the build on port 5189 and points the packaged handlers at a test-only DynamoDB HTTP stub. Use synthetic data. Never deploy this harness.
 
-Copy follows the "release with proof" direction: lowercase, no exclamation marks, no invented customers, logos or metrics. Proof figures in `src/content/landing.ts` are named `PLACEHOLDER` constants and are currently zero; replace them with verified figures before launch. Legal pages, the production domain, canonical/sitemap/robots and security headers are not present yet.
-
-## Backend and infrastructure
-
-`backend/` and `infra/` contain the separate lead-capture API and AWS CDK stacks (API Gateway, Lambda, DynamoDB, SES, CloudFront). They are independent of this frontend; see [ARCHITECTURE.md](ARCHITECTURE.md), [AWS_DEPLOYMENT.md](AWS_DEPLOYMENT.md) and [RUNBOOK.md](RUNBOOK.md).
+Serve only dist/ as public files. WAF, SES, IAM, domain, monitoring and policy approvals are deployment concerns. No secrets or personal contact details belong in the browser configuration.

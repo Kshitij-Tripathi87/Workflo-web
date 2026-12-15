@@ -198,3 +198,7 @@ This file does not certify:
 - A future authentication, billing or private lead-review system.
 
 Those systems require their own threat models, security documentation and verification.
+
+## Cinema release checks
+
+The public site needs only same-origin scripts, fonts, images and video. Route fallback must never turn an API error into successful HTML. Exercise both REST proxy and v2 envelopes, application/json content type, 16 KiB bounds, validation and persistence failure. Only a 202 JSON acceptance with a stored record reference may show confirmation. Keep contact consent unchecked until the visitor opts in. Test WAF on an authorized staging distribution before go-live. Never submit automated test traffic to production.
