@@ -1,8 +1,22 @@
 # Motion lock • Workflo
 
-Times in seconds. The supplied master brief sections 6–17 below define the numeric contract. One home mount owns the intro, Lenis, ScrollTrigger and teardown. Route exit cancels pending timers, tickers, textures, videos and input listeners. Never put a second scroll engine in a child.
+Times in seconds. The pacing and landing revisions below take precedence over the original timing tables in sections 6–17. One home mount owns the intro, Lenis, ScrollTrigger and teardown. Route exit cancels pending timers, tickers, textures, videos and input listeners. Never put a second scroll engine in a child.
 
-## Planned adaptations
+## Visitor-controlled pacing • 15 December
+
+- The first frame waits indefinitely. A click, keyboard action, 80 px vertical swipe or 140 normalized wheel pixels enters the film. Tiny movements expire after 320 ms of inactivity. Direction changes reset accumulated distance. Skip remains available. Fast-forward after 3.2 s of playback takes a fresh 240 px wheel gesture or 120 px swipe.
+- The title exits over 2.25 s. The video starts at 1 s at its encoded speed. Drive the already eased portal projection with a linear clock from 0.85 to 8.30 s. Dissolve to the opening from 6.65 to 9 s. Reverse playback runs at 1× with a 5.17 s pull-out. Hide the tab to pause the film and timeline together.
+- Wheel input scales by 0.72 with a 1.35 s quartic ease-out. Bound outstanding wheel travel at 80% of a viewport and cancel momentum when changing direction. Preserve native touch scrolling. Reduced motion uses the regular reading stack.
+- Keep the fixed camera and original model poses. Each chapter spans 1.5 viewport heights on desktop and compact layouts. The first text stays sharp through 32% of the opening. The last agent gets a further 0.9 viewport before the sticky stage releases. Button moves take 1.65 s. The ring follows the stage in both directions.
+- The carousel advances once per deliberate gesture. Discard residual motion instead of queuing a second card. Pass wheel input through at the ends.
+
+## Landing revision • 15 December
+
+The new commercial brief and header request take precedence. Keep a locked exterior three-quarter composition from the repository's execution plate. Resolve its 1600/2560/3840 variants by viewport, constrain phones to the smallest, and render atmospheric motion at device resolution within a UHD budget. Use a deliberate cut from exterior to interior behind an approaching octagonal portal. Move the projected structural ribs along the optical axis while the camera in the supplied 720p clip orbits the enclosure. This is a two-shot sequence. Never label the footage UHD. Do not crop the film with the old 1.35× zoom.
+
+Restore a persistent header, accessible pause and skip, and the new hero copy. Keep the 0.075 s stagger. Wait for the visitor to start the film. The reverse path retraces the same portal. Keep the fixed 26° hardware camera and the original model poses, timings and damping. Use the full eight-step lifecycle. Reserve checkout for a worked example. The earlier brief below records the original direction.
+
+## Earlier adaptations (superseded where the landing revision differs)
 
 * The supplied film holds wide, moves around the enclosure, then jumps back out around 6 s. Use the stable wide section as a reversible idle plate and retime only the uninterrupted approach. Centre the camera framing through the move. Reverse exactly those frames for pull-out. This retains the real orbit, rather than manufacturing a straight dolly or joining the discontinuity. Reverse media includes a one-second handle for the specified cue. The post-dive overlay starts its .5 s delay relative to the endpoint reveal. Skip, fast-forward, reduced motion and media failure must all reach usable content.
 * No 1080p, HEVC or UHD export from 720p. Provide a compatible alternate codec for browsers without H.264. Use the existing locked GSAP, Three and Lenis versions with the project’s React 19 dependencies, a custom decoder and a keyboard-aware spring carousel.
@@ -842,7 +856,9 @@ Use `will-change` selectively, not globally.
 
 ---
 
-## Implementation notes and exceptions
+## Earlier implementation notes and exceptions
+
+The current build omits the blocking loader, boot labels and idle movie. It uses the exterior still and motion layer described above. The software renderer now allows 960 px. Historical cut timings below refer to the encoded media.
 
 * The three AV1 streams and H.264 fallbacks use the same 24 fps source. Idle is a 10 s retimed forward and reverse of the first 48 frames. The dive starts at frame 48, within the wide hold, and plays through 143 in 6.167 s. With only one wide take the cut can differ in mist and light. A 450 ms dissolve masks the handoff. The return includes a one-second head handle, then 5.167 s at 1.4×. The stop point is the real exterior close-up with an overlaid run explanation. The interactive chamber enters on first scroll. No separate interior dolly, HDR, HEVC, 1080p or UHD source was supplied. VP9 fallback idle is 896 × 504 at 18 fps. Rebuild the video cuts with qa/encode.sh and the original file.
 * Wheel, touch, keyboard and the logo support repeat visits. Home at scroll zero and the logo request an immediate return. Continuous wheel, arrow or touch intent needs 700 ms. Escape skips the film. The auto transition does not interrupt an open menu. The mechanical text cue is hidden on compact screens for reading space. The loading counter represents choreography only.

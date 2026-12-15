@@ -28,7 +28,7 @@ for (const rule of [
 ])
   assert.ok(csp.split("; ").includes(rule));
 const route = runInNewContext(ofType("AWS::CloudFront::Function")[0].FunctionCode + ";handler");
-for (const uri of ["/product", "/how-it-works", "/early-access", "/about", "/docs/api"])
+for (const uri of ["/product", "/how-it-works", "/pricing", "/security", "/early-access", "/about", "/docs/api"])
   assert.equal(route({ request: { uri } }).uri, "/index.html");
 for (const uri of ["/api/v1/contact", "/assets/app.js", "/media/dive.webm"])
   assert.equal(route({ request: { uri } }).uri, uri);

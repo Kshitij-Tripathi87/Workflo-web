@@ -1,10 +1,9 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import gsap from "gsap";
 import { Arrow } from "./Brand";
+import { gesture, wheelPixels } from "./pacing";
 import { records } from "../content/run";
 import { RecordRows } from "./Story";
-const strip = "Connect / Define / Prepare / Execute / Observe / Verify / Decide / Prove / ";
 export function Evidence({ reduced }: { reduced: boolean }) {
   const ref = useRef<HTMLElement>(null);
   const [index, set] = useState(1);
@@ -15,16 +14,13 @@ export function Evidence({ reduced }: { reduced: boolean }) {
     const el = ref.current!;
     const row = el.querySelector<HTMLElement>(".filmstrip")!;
     const items = Array.from(row.querySelectorAll<HTMLElement>("article"));
-    const banner = el.querySelector<HTMLElement>(".marquee")!;
     let x = 1,
       goal = 1,
       v = 0,
       drag = false,
       down = 0,
-      start = 0,
-      last = 0,
-      queued = 0,
-      timer = 0;
+      start = 0;
+    const wheel = gesture();
     function paint() {
       const step = items[0].offsetWidth * 0.95;
       items.forEach((card, i) => {
@@ -111,64 +107,24 @@ export function Evidence({ reduced }: { reduced: boolean }) {
       },
       options,
     );
-    function advance(dir: number) {
-      last = performance.now();
-      move(goal + dir);
-      queued = 0;
-      timer = window.setTimeout(() => {
-        if (queued) advance(queued);
-      }, 500);
-    }
     row.addEventListener(
       "wheel",
       (e) => {
         if (e.ctrlKey || drag) return;
-        const d = Math.sign(Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY);
+        const delta = wheelPixels(e, Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY);
+        const d = Math.sign(delta);
         if (goal + d < 0 || goal + d >= items.length || !d) return;
         e.preventDefault();
         e.stopPropagation();
-        if (performance.now() - last < 500) {
-          queued = d;
-          return;
-        }
-        clearTimeout(timer);
-        advance(d);
+        if (wheel.push(delta, 100, performance.now())) move(goal + d);
       },
       { ...options, passive: false },
     );
-    const tween = reduced
-      ? null
-      : gsap.to(banner.firstElementChild, {
-          xPercent: -50,
-          duration: 38,
-          ease: "none",
-          repeat: -1,
-          paused: true,
-          onReverseComplete(this: gsap.core.Tween) {
-            this.totalTime(this.duration() * 100);
-          },
-        });
-    const trig = reduced
-      ? null
-      : ScrollTrigger.create({
-          trigger: banner,
-          start: "top bottom",
-          end: "bottom top",
-          scrub: 0,
-          onToggle: (t) => tween?.paused(!t.isActive),
-          onUpdate: (t) => {
-            banner.style.transform = "translateX(" + (10 - 20 * t.progress) + "vw)";
-            tween?.timeScale(t.direction);
-          },
-        });
     const resize = new ResizeObserver(paint);
     resize.observe(row);
     paint();
     return () => {
-      clearTimeout(timer);
       resize.disconnect();
-      tween?.kill();
-      trig?.kill();
       gsap.ticker.remove(tick);
       sig.abort();
     };
@@ -180,14 +136,8 @@ export function Evidence({ reduced }: { reduced: boolean }) {
       aria-label="Illustrative evidence carousel"
       aria-roledescription="carousel"
     >
-      <div className="marquee" aria-hidden="true">
-        <div>
-          <span>{strip}</span>
-          <span>{strip}</span>
-        </div>
-      </div>
       <div className="ev-head">
-        <h2>Inspect the evidence.</h2>
+        <h2>One order. Two charges.</h2>
         <div className="arrows">
           {[-1, 1].map((d) => (
             <button
@@ -201,6 +151,10 @@ export function Evidence({ reduced }: { reduced: boolean }) {
           ))}
         </div>
       </div>
+      <p className="record-lead">
+        In this checkout example, both requests succeeded. Inspect the ledger, the single-click control and
+        the receipt to see why the run failed verification.
+      </p>
       <div
         className="filmstrip"
         data-pointer="DRAG"
@@ -214,12 +168,10 @@ export function Evidence({ reduced }: { reduced: boolean }) {
           }
         }}
       >
-        {records.map(([title, agent], i) => (
+        {records.map(([title], i) => (
           <article key={title} aria-hidden={index !== i}>
-            <div className="mono">WF–042 &nbsp; / &nbsp; {agent}</div>
             <h3>{title}</h3>
             <RecordRows index={i} />
-            <small>Illustrative record &nbsp; / &nbsp; 0{i + 1} of 05</small>
           </article>
         ))}
       </div>

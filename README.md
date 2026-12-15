@@ -20,19 +20,20 @@ The development server and preview listen on port 5178. For local tests of intak
 | Path | Source and behavior |
 | --- | --- |
 | / | Landing owns the Lenis ticker. Hero controls entry and exit. Story coordinates four sheets, seven plates and a lazy Three.js scene. Evidence handles record selection. |
-| /product | Eleven product concepts, the decision example and five outcomes |
+| /product | Execution assurance, control, verification and evidence |
 | /how-it-works | Step through one run from Connect to Prove |
-| /docs and /docs/evidence | Concept guide, interactive rule illustration and downloadable example JSON |
+| /pricing and /security | Proposed plans, execution allowances, resource costs and trust boundaries |
+| /docs, /docs/start and /docs/evidence | Guided first run, concept references, interactive rule illustration and sample evidence JSON |
 | /early-access, /about | Access and contact via the same origin. Company is an alias for About. |
 | /changelog | Existing public planning status |
 
-Start with [the implementation assessment](docs/ASSESSMENT.md), [design](DESIGN.md), [motion](MOTION_SPEC.md), [security](SECURITY.md) and [verification](docs/VERIFICATION.md). See [architecture](ARCHITECTURE.md), [API](API.md) and [deployment](AWS_DEPLOYMENT.md) before changing delivery. Older phase and booking modules remain outside the active route graph. Their tests do not demonstrate scroll behavior.
+Start with [the implementation assessment](docs/ASSESSMENT.md), [design](DESIGN.md), [motion](MOTION_SPEC.md), [security](SECURITY.md) and [verification](docs/CINEMA-REVIEW.md). See [architecture](ARCHITECTURE.md), [API](API.md) and [deployment](AWS_DEPLOYMENT.md) before changing delivery. Older phase and booking modules remain outside the active route graph. Their tests do not demonstrate scroll behavior.
 
 ## Verify
 
 ```sh
 bash qa/preflight.sh
-bun test ./src/landing/motion/phases.test.ts ./src/content/booking.test.ts
+bun test ./src/landing/pacing.test.ts ./src/landing/motion/phases.test.ts ./src/content/booking.test.ts
 detect-secrets scan --no-verify --exclude-files '(^|/)(package-lock.json|bun.lock)'
 detect-secrets scan --no-verify --all-files dist
 ```

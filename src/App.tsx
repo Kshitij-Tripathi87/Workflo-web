@@ -1,5 +1,6 @@
 import { useLayoutEffect } from "react";
 import { RouterProvider, useRouter, Link } from "./lib/router";
+import { Pricing, Security } from "./pages/PlatformGuides";
 import { Landing } from "./pages/Landing";
 import { Product } from "./pages/Product";
 import { HowItWorks } from "./pages/HowItWorks";
@@ -11,7 +12,9 @@ import { Frame } from "./pages/Frame";
 import { Navbar } from "./landing/Navbar";
 import { Footer } from "./landing/Footer";
 const routes: Record<string, [string, () => React.ReactElement]> = {
-  "/": ["Execution assurance", Landing],
+  "/": ["Execution assurance for intelligent systems", Landing],
+  "/pricing": ["Pricing", Pricing],
+  "/security": ["Security", Security],
   "/product": ["Product", Product],
   "/how-it-works": ["How it works", HowItWorks],
   "/about": ["About", About],

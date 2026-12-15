@@ -2,6 +2,10 @@
 
 Applies to the public Workflo marketing website in this repository. These are implementation constraints, not optional mood-board suggestions.
 
+## Landing copy
+
+The commercial brief supersedes the three-element intro. Put the full navigation on the first frame. Use the two-sentence question from A1, a short explanation, early access and a film action. Start wide outside the facility, enter the chamber, then separate the platform story from the illustrative checkout. Keep the agent names, responsibilities and lifecycle. Use one typographic hierarchy and avoid extra counters or diagnostic copy. Pricing is a proposal. Availability and production access require explicit qualification.
+
 ## Product and visual direction
 
 Workflo is software trust infrastructure. The website should feel engineered, restrained, editorial and precise. The product, verification process and credible evidence are the subjects. Do not make it look like a generic AI startup template.

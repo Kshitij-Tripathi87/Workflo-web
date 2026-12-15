@@ -6,69 +6,69 @@ import { Photo } from "../landing/Story";
 const components = [
   [
     "Workflow orchestration",
-    "Sequence the work and make the next step depend on its result.",
-    "Connect → Run → Check → Review",
-    "Release review waits for the ledger check.",
+    "Give each step a prerequisite and a stop condition. Preserve the original intent when a task needs another attempt.",
+    "Plan the handoffs.",
+    "A release waits for the build and test results before it requests a staging slot.",
   ],
   [
     "Workflow Agent Builder",
-    "Define the role, permitted tools and stop conditions for a task.",
-    "Explorer  /  test checkout",
-    "Stop after two clicks. No live payments.",
+    "Specify the tools, inputs and limits for each role. A role definition gives reviewers a way to check permissions before work begins.",
+    "Define a narrow role.",
+    "A code change agent may edit a feature branch. It cannot approve or merge its own patch.",
   ],
   [
     "Workflow Agents",
-    "Give the work and the verdict to different roles.",
-    "Analyst → Explorer → Judge → Reporter",
-    "The Judge reads the ledger independently.",
+    "The Analyst defines the criteria. The Explorer performs approved work. The Judge checks the resulting state. The Reporter assembles the record.",
+    "Separate action and review.",
+    "The reviewer can see which role supplied each observation.",
   ],
   [
-    "Runs and Executions",
-    "Tie each attempt to a revision, input and observed result.",
-    "WF–042  /  c84f2a1",
-    "Process exit 0 · two charges observed",
+    "Runs and executions",
+    "Keep each attempt, its target revision and its events together. Compare the requested change with the result.",
+    "Trace a single attempt.",
+    "A retry gets its own record so the failed attempt remains available.",
   ],
   [
-    "Sandboxing and Verification",
-    "Isolate approved actions, then inspect the resulting state.",
-    "Test order 42  /  test gateway",
-    "Expected 1 charge · observed 2",
+    "Environment adapters",
+    "The adapter model is designed to connect a runner to an approved execution provider. Confirm which isolation and network controls are available in your build.",
+    "Choose a boundary.",
+    "A disposable test workspace can reach a synthetic gateway while production access stays closed.",
   ],
   [
-    "Decision Engine",
-    "Apply the acceptance rule to the observed evidence.",
-    "2 ≠ 1  /  Failed",
-    "The process succeeded. The one-charge rule failed.",
+    "Verification and decisions",
+    "Test the expected state and apply the evidence rule. Change one observation below to see how the outcome changes.",
+    "Check the result.",
+    "This local example evaluates the number of settled charges after two clicks.",
   ],
   [
     "Intelligence",
-    "Use the task and change context to prioritize useful probes.",
-    "Changed behavior  /  retries",
-    "Probe the second click before testing the happy path.",
+    "The proposed analysis view would group repeated failures and missing checks across runs. A pattern gives the team a question to investigate.",
+    "Find recurring gaps.",
+    "Three runs lack the same health check. Investigate the observation source before blaming the release.",
   ],
   [
     "Memory",
-    "Use approved prior findings to plan the next check.",
-    "Prior case  /  double click",
-    "Recheck on the new revision with fresh evidence.",
+    "The design keeps prior findings within project permissions and retention limits. Treat history as a reason to repeat a check.",
+    "Carry context forward.",
+    "An earlier retry failure suggests a regression test. A new revision still needs fresh evidence.",
   ],
   [
     "Runner",
-    "Select the authorized host where the task should execute.",
-    "Test runner  /  checkout",
-    "Synthetic data only · 180 seconds",
+    "The runner connects task submission, environment preparation, execution status and result collection.",
+    "Locate the work.",
+    "Before starting a build, confirm the runner can reach the permitted repository and write to the test workspace.",
   ],
   [
-    "Environments and Policies",
-    "Set allowed targets, limits and approval conditions separately for each environment.",
-    "Development → staging → production",
-    "This example allows staging only. Production needs separate approval.",
+    "Verification policies",
+    "Define approvals, allowed tools, resource ceilings and acceptance criteria up front. Keep each environment’s authorization separate.",
+    "Set the release rule.",
+    "A staging rollout requires all replicas to serve the same approved revision.",
   ],
   [
-    "Evidence and Receipts",
-    "Package the rule, source and observations so a reviewer can retrace the decision.",
+    "Evidence and receipts",
+    "Link the rule, source and observations to a conclusion. Inspect a sample failed checkout and the records supporting it.",
     "WF–042  /  Failed",
-    "Ledger C-81 and C-82 · two replays · one control",
+    "Two charges settled for one order. Two replays reproduced the failure.",
   ],
 ];
 export function Product() {
@@ -78,8 +78,8 @@ export function Product() {
   return (
     <Frame
       label="Product"
-      title="From a task to a decision."
-      lead="Workflo is an execution assurance platform in early access. Explore the intended workflow through a sample checkout run. Availability depends on the preview."
+      title="The assurance layer for intelligent execution."
+      lead="Workflo connects the agents doing the work with the rules and evidence used to evaluate it. Explore the platform design below. These examples illustrate intended behaviour. Confirm feature and provider availability before a pilot."
       photo={3}
     >
       <section className="catalog">
@@ -91,7 +91,7 @@ export function Product() {
             </button>
           ))}
         </div>
-        <div className="example" aria-live="polite">
+        <div className="example" aria-live="polite" data-current={selected} key={selected}>
           {selected !== 5 && <Photo index={[0, 1, 2, 4, 3, 5, 5, 6, 4, 1, 6][selected]} />}
           <div className="mono accent">Example / {name}</div>
           <h2>{example}</h2>

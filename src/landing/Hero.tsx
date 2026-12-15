@@ -1,11 +1,14 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import type Lenis from "lenis";
 import { Arrow } from "./Brand";
 import { decode } from "./decode";
+import { Link } from "../lib/router";
+import { gesture, wheelPixels } from "./pacing";
+import { optics } from "./optics";
+import { plateSrcSet } from "../scene/plates";
 
 type Props = { engine: () => Lenis | null; reduced: boolean; onStage: (value: boolean) => void };
-const boot = "EXAMPLE  /  CHECKOUT\nPOLICY  /  LOADED\nENVIRONMENT  /  READY\nVERIFICATION  /  INITIALIZED";
 function Track({ name }: { name: string }) {
   return (
     <video
@@ -14,7 +17,6 @@ function Track({ name }: { name: string }) {
       muted
       preload={name === "return" ? "none" : "auto"}
       poster={name === "return" ? "/media/inside.webp" : "/media/entry.webp"}
-      loop={name === "idle"}
       aria-hidden="true"
     >
       <source src={"/media/" + name + "-av1.mp4"} type='video/mp4; codecs="av01.0.05M.08"' />
@@ -25,26 +27,35 @@ function Track({ name }: { name: string }) {
 }
 export function Hero({ engine, reduced, onStage }: Props) {
   const root = useRef<HTMLElement>(null);
-  const start = useRef(() => {}),
-    skip = useRef(() => {});
+  const [paused, pause] = useState(false);
+  const toggle = useRef(() => {});
+  const start = useRef(() => {});
   useLayoutEffect(() => {
     const hero = root.current!;
     const $ = <T extends HTMLElement = HTMLElement>(s: string) => hero.querySelector<T>(s)!;
-    const idle = $<HTMLVideoElement>(".idle"),
+    const idle = $(".exterior"),
       dive = $<HTMLVideoElement>(".dive"),
       back = $<HTMLVideoElement>(".return");
     const stage = document.querySelector<HTMLElement>(".story")!;
     const about = stage.querySelector<HTMLElement>(".opening")!;
     const intro = $(".intro"),
-      load = $(".load"),
       lines = hero.querySelectorAll(".claim"),
       details = hero.querySelectorAll(".details");
     const cursor = document.querySelector<HTMLElement>(".pointer-note")!;
-    const frameIdle = () =>
-      gsap.set($(".film-wrap"), {
-        xPercent: innerWidth > 990 ? 17 : 0,
-        scale: innerWidth > 990 ? 1.35 : 1,
-      });
+    const paint = reduced ? null : optics($<HTMLCanvasElement>(".optics"));
+    const travel = { seconds: 0 };
+    pause(false);
+    let frozen = false,
+      ambient = 0;
+    const draw = (_: number, dt: number) => {
+      if (!paint || document.hidden || (travel.seconds === 0 && frozen && mode === "idle")) return;
+      if (!frozen) ambient += Math.min(100, dt) / 1000;
+      paint(ambient, travel.seconds);
+    };
+    const frameIdle = () => {
+      travel.seconds = 0;
+      paint?.(ambient, 0, true);
+    };
     const signal = new AbortController();
     const anim = new Set<gsap.core.Animation>();
     const track = <T extends gsap.core.Animation>(a: T) => {
@@ -54,13 +65,15 @@ export function Hero({ engine, reduced, onStage }: Props) {
     const timeline = () => track(gsap.timeline());
     let mode = "",
       touch = 0,
+      touchX = 0,
+      swiped = false,
       upAt = 0,
       lastUp = 0;
-    let auto: gsap.core.Tween | undefined,
-      typing: gsap.core.Tween | undefined,
-      seq: gsap.core.Timeline | undefined;
+    const wheel = gesture();
+    let view: IntersectionObserver | undefined, seq: gsap.core.Timeline | undefined;
     const set = (name: string) => {
       mode = name;
+      wheel.reset();
       hero.dataset.phase = name;
       anim.forEach((a) => {
         if (a.progress() === 1) anim.delete(a);
@@ -70,32 +83,10 @@ export function Hero({ engine, reduced, onStage }: Props) {
       v.muted = true;
       void v.play().catch(() => {});
     };
-    function type() {
-      typing?.kill();
-      const times: number[] = [];
-      let t = 0;
-      for (const c of boot) {
-        t += c === "\n" ? 0.26 : 0.034;
-        times.push(t);
-      }
-      const state = { t: 0 };
-      typing = track(
-        gsap.to(state, {
-          t,
-          duration: t,
-          ease: "none",
-          onUpdate() {
-            const end = times.findIndex((v) => v > state.t);
-            $(".boot-text").textContent = boot.slice(0, end === -1 ? boot.length : end);
-          },
-        }),
-      );
-    }
     function reset() {
-      auto?.kill();
       seq?.kill();
-      typing?.kill();
-      [idle, dive, back].forEach((v) => v?.pause());
+      gsap.ticker.remove(draw);
+      [dive, back].forEach((v) => v?.pause());
       cursor.classList.remove("on");
     }
     function ready() {
@@ -117,11 +108,11 @@ export function Hero({ engine, reduced, onStage }: Props) {
       });
     }
     function jump(fast = false) {
-      if (!["idle", "dive", "loading", "return"].includes(mode)) return;
+      if (!["idle", "dive", "return"].includes(mode)) return;
+      if (mode === "idle") seq?.progress(1);
       reset();
       set("skip");
       hero.inert = true;
-      gsap.set(load, { display: "none" });
       if (fast) reveal();
       seq = timeline()
         .to(hero, { opacity: 0, duration: fast ? 0.8 : 1, ease: fast ? "power2.inOut" : "power4.inOut" })
@@ -134,39 +125,40 @@ export function Hero({ engine, reduced, onStage }: Props) {
     }
     function enter() {
       if (mode !== "idle" || document.querySelector(".menu-rows")) return;
+      gsap.ticker.add(draw);
       seq?.progress(1);
-      auto?.kill();
       set("dive");
-      hero.removeAttribute("data-pointer");
       cursor.classList.remove("on");
       dive.currentTime = 0;
-      play(dive);
+      // Let the title clear before the passage opens. Preserve the film's frame cadence.
       seq = timeline()
+        .call(() => play(dive), [], 1)
         .fromTo(dive, { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "sine.inOut" }, 0)
-        .to(".film-wrap", { xPercent: 0, scale: 1, duration: 5.9, ease: "power2.inOut" }, 0)
-        .to(".shade", { opacity: 0, duration: 1.8, ease: "sine.inOut" }, 0.35)
-        .to(".boot", { opacity: 0, duration: 0.35 }, 0)
-        .to(lines, { xPercent: (i) => (i === 0 ? -100 : 100), duration: 1.5, ease: "power4.in" }, 0)
-        .to(details, { opacity: 0, duration: 1.5, ease: "power4.in" }, 0)
-        .to(".deck-line, .skip-film", { opacity: 0, duration: 1.5 }, 0)
+        // The projection already eases the camera. A linear clock avoids double acceleration.
+        .to(travel, { seconds: 6.16, duration: 7.45, ease: "none" }, 0.85)
+        .to(idle, { opacity: 0, duration: 1, ease: "sine.inOut" }, 1.55)
+        .to(".shade", { opacity: 0, duration: 2.4, ease: "sine.inOut" }, 0.55)
+        .to(lines, { xPercent: (i) => (i === 0 ? -100 : 100), duration: 2.25, ease: "power3.in" }, 0)
+        .to(details, { opacity: 0, duration: 1.45, ease: "power2.in" }, 0)
+        .to(lines, { opacity: 0, duration: 0.8, ease: "sine.inOut" }, 1.04)
         .call(
           () => {
-            idle.pause();
-            idle.style.opacity = "0";
             intro.inert = true;
           },
           [],
           1.05,
         )
-        .call(reveal, [], 5.16)
-        .to(about, { opacity: 1, duration: 0.55 }, 5.16)
-        .to(hero, { opacity: 0, duration: 2, ease: "none" }, 5.66)
-        .call(ready, [], 7.66);
+        .call(reveal, [], 6.3)
+        .to(about, { opacity: 1, duration: 0.95 }, 6.3)
+        .to(hero, { opacity: 0, duration: 2.35, ease: "sine.inOut" }, 6.65)
+        .call(ready, [], 9);
     }
     function returnHome() {
       if (mode !== "story" || reduced) return;
       reset();
       set("return");
+      travel.seconds = 6.16;
+      gsap.ticker.add(draw);
       onStage(false);
       engine()?.scrollTo(0, { immediate: true, force: true });
       engine()?.stop();
@@ -174,61 +166,32 @@ export function Hero({ engine, reduced, onStage }: Props) {
       hero.hidden = false;
       hero.inert = false;
       intro.inert = true;
-      gsap.set(load, { display: "none" });
-      gsap.set(
-        [hero, idle, dive, ...hero.querySelectorAll(".details,.boot,.shade,.deck-line,.skip-film")],
-        { opacity: 0 },
-      );
-      gsap.set(lines, { xPercent: (i) => (i === 0 ? -100 : 100) });
+      gsap.set([hero, idle, dive, ...hero.querySelectorAll(".details,.shade")], { opacity: 0 });
+      gsap.set(lines, { opacity: 1, xPercent: (i) => (i === 0 ? -100 : 100) });
       gsap.set(".film-wrap", { xPercent: 0, scale: 1 });
       gsap.set(back, { opacity: 1 });
       back.currentTime = 1;
-      back.playbackRate = 1.4;
+      back.playbackRate = 1;
       play(back);
       seq = timeline()
         .to(hero, { opacity: 1, duration: 0.5 }, 0)
-        .to(
-          ".film-wrap",
-          {
-            xPercent: () => (innerWidth > 990 ? 17 : 0),
-            scale: () => (innerWidth > 990 ? 1.35 : 1),
-            duration: 3.7,
-            ease: "power2.inOut",
-          },
-          0,
-        )
-        .to(".shade", { opacity: 1, duration: 1.6, ease: "sine.inOut" }, 2)
-        .call(
-          () => {
-            idle.currentTime = 0;
-            play(idle);
-            idle.style.opacity = "1";
-            type();
-            const a = decode($(".corner"), 0.0125, 0.2);
-            if (a) track(a);
-          },
-          [],
-          3.15,
-        )
-        .to(lines, { xPercent: 0, duration: 1.5, ease: "power4.out" }, 3.15)
-        .to(
-          [details, ".deck-line", ".skip-film", ".boot"].flatMap((v) =>
-            typeof v === "string" ? Array.from(hero.querySelectorAll(v)) : Array.from(v),
-          ),
-          { opacity: 1, duration: 0.6 },
-          3.15,
-        )
-        .to(back, { opacity: 0, duration: 0.45 }, 3.25)
+        .to(travel, { seconds: 0, duration: 5.17, ease: "none" }, 0)
+        .to(idle, { opacity: 1, duration: 0.95, ease: "sine.inOut" }, 3.45)
+        .to(".shade", { opacity: 1, duration: 1.9, ease: "sine.inOut" }, 3.08)
+        .to(lines, { xPercent: 0, duration: 1.65, ease: "power3.out" }, 4.25)
+        .to(details, { opacity: 1, duration: 0.86 }, 4.28)
+        .to(back, { opacity: 0, duration: 0.65 }, 4.52)
         .call(
           () => {
             back.pause();
+            frameIdle();
+            if (frozen) gsap.ticker.remove(draw);
             set("idle");
             intro.inert = false;
-            hero.dataset.pointer = "Click to enter";
             gsap.set(about, { opacity: 0 });
           },
           [],
-          3.7,
+          5.17,
         );
     }
     function intent(down: boolean) {
@@ -238,7 +201,7 @@ export function Hero({ engine, reduced, onStage }: Props) {
           enter();
         } else if (
           mode === "dive" &&
-          (dive.currentTime > 3.2 || (!dive.readyState && (seq?.time() ?? 0) > 3.2))
+          (dive.currentTime > 3.2 || (!dive.readyState && (seq?.time() ?? 0) > 4.2))
         )
           jump(true);
         return;
@@ -256,13 +219,21 @@ export function Hero({ engine, reduced, onStage }: Props) {
     window.addEventListener(
       "wheel",
       (e) => {
-        if (e.deltaY && !e.ctrlKey) intent(e.deltaY > 0);
+        if (e.ctrlKey || e.shiftKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+        const dy = wheelPixels(e);
+        if (mode === "story") {
+          if (Math.abs(dy) >= 4) intent(dy > 0);
+          return;
+        }
+        if (wheel.push(dy, mode === "dive" ? 240 : 140, performance.now())) intent(dy > 0);
       },
       opts,
     );
     window.addEventListener(
       "touchstart",
       (e) => {
+        swiped = e.touches.length !== 1;
+        touchX = e.touches[0].clientX;
         touch = e.touches[0].clientY;
       },
       opts,
@@ -270,11 +241,18 @@ export function Hero({ engine, reduced, onStage }: Props) {
     window.addEventListener(
       "touchmove",
       (e) => {
-        const y = e.touches[0].clientY;
-        if (Math.abs(y - touch) > 12) {
-          intent(y < touch);
-          touch = y;
+        if (swiped || e.touches.length !== 1) return;
+        const { clientX, clientY } = e.touches[0];
+        const distance = touch - clientY;
+        if (Math.abs(distance) <= Math.abs(touchX - clientX)) return;
+        if (mode === "story") {
+          if (Math.abs(distance) < 12) return;
+          touch = clientY;
+        } else {
+          if (Math.abs(distance) < (mode === "dive" ? 120 : 80)) return;
+          swiped = true;
         }
+        intent(distance > 0);
       },
       opts,
     );
@@ -289,7 +267,10 @@ export function Hero({ engine, reduced, onStage }: Props) {
           if (e.key === "Home" && scrollY === 0) returnHome();
           else intent(false);
         } else if ([" ", "Enter", "ArrowDown", "PageDown"].includes(e.key)) {
-          if (mode !== "story") e.preventDefault();
+          if (mode !== "story") {
+            e.preventDefault();
+            if (e.repeat) return;
+          }
           intent(true);
         }
       },
@@ -298,6 +279,10 @@ export function Hero({ engine, reduced, onStage }: Props) {
     window.addEventListener(
       "wf-home",
       () => {
+        if (mode === "dive") {
+          jump();
+          return;
+        }
         if (mode === "story") {
           if (reduced) window.scrollTo(0, 0);
           else returnHome();
@@ -309,114 +294,82 @@ export function Hero({ engine, reduced, onStage }: Props) {
       "visibilitychange",
       () => {
         if (reduced) return;
-        const v =
-          mode === "idle" || mode === "loading"
-            ? idle
-            : mode === "dive"
-              ? dive
-              : mode === "return"
-                ? back
-                : null;
-        if (v) document.hidden ? v.pause() : play(v);
+        const v = mode === "dive" ? dive : mode === "return" ? back : null;
+        if (!v) return;
+        if (document.hidden) {
+          seq?.pause();
+          v.pause();
+        } else {
+          seq?.resume();
+          if (!v.ended && (v === back || (seq?.time() ?? 0) >= 1)) play(v);
+        }
       },
       opts,
     );
     window.addEventListener(
       "resize",
       () => {
-        if (!reduced && (mode === "loading" || mode === "idle")) frameIdle();
+        if (!reduced && mode === "idle") frameIdle();
       },
       opts,
     );
-    start.current = enter;
-    skip.current = () => jump();
+    toggle.current = () => {
+      frozen = !frozen;
+      pause(frozen);
+      if (frozen) {
+        gsap.ticker.remove(draw);
+      } else {
+        gsap.ticker.add(draw);
+      }
+    };
+    start.current = () => (mode === "dive" ? jump() : enter());
     if (reduced) {
       intro.inert = false;
-      gsap.set([$(".film-wrap"), ...lines, ...details, $(".shade"), $(".boot")], { clearProps: "all" });
+      gsap.set([$(".film-wrap"), ...lines, ...details, $(".shade")], { clearProps: "all" });
       set("story");
       hero.inert = false;
       hero.hidden = false;
-      onStage(true);
-      start.current = skip.current = () => stage.scrollIntoView();
+      // A hero ending exactly at the viewport edge still counts as intersecting.
+      view = new IntersectionObserver(([entry]) => onStage(entry.intersectionRatio < 0.01), {
+        threshold: 0.01,
+      });
+      view.observe(hero);
+      start.current = () => stage.scrollIntoView();
     } else if (history.state?.seen || location.hash) {
       ready();
     } else {
-      set("loading");
+      set("idle");
+      onStage(false);
       hero.hidden = false;
       hero.inert = false;
       intro.inert = false;
       engine()?.stop();
-      gsap.set(load, { clearProps: "all" });
       gsap.set([idle, dive, back], { clearProps: "opacity" });
       frameIdle();
       gsap.set(about, { opacity: 0 });
-      play(idle);
-      const count = { n: 0 };
-      const loader = timeline();
-      seq = loader;
-      loader
-        .from(".load-unit", { opacity: 0, duration: 0.5 }, 0)
-        .to(
-          count,
-          {
-            n: 100,
-            duration: 2.2,
-            ease: "none",
-            onUpdate() {
-              $(".count").textContent = Math.round(count.n).toString().padStart(3, "0");
-            },
-          },
-          0.3,
-        )
-        .from(".segments i", { opacity: 0.12, stagger: 0.075, duration: 0.06 }, 0.6)
-        .call(
-          () => {
-            $(".load-status").textContent = "Environment ready";
-            const a = decode($(".load-status"), 0.025, 0.4);
-            if (a) track(a);
-          },
-          [],
-          1.6,
-        )
-        .to(".load-unit", { scale: 0.5, duration: 1.4, ease: "power4.in" }, 2.6)
-        .call(
-          () => {
-            set("idle");
-            hero.dataset.pointer = "Click to enter";
-            window.scrollTo(0, 0);
-          },
-          [],
-          3,
-        )
-        .to(load, { opacity: 0, duration: 0.8, ease: "power2.inOut" }, 3)
-        .set(load, { display: "none" }, 3.8)
-        .call(
-          () => {
-            document
-              .querySelectorAll<HTMLElement>(".mast [data-decode],.intro [data-decode]")
-              .forEach((el) => {
-                const kind = el.dataset.decode;
-                const a = decode(
-                  el,
-                  kind === "claim" ? 0.075 : kind === "button" ? 0.03 : kind === "copy" ? 0.0125 : 0.04,
-                  0.2,
-                );
-                if (a) track(a);
-              });
-          },
-          [],
-          3.5,
-        )
-        .call(type, [], 3.7);
-      auto = track(gsap.delayedCall(7.3, enter));
+      gsap.ticker.add(draw);
+      seq = timeline().fromTo(
+        [...lines, ...details],
+        { opacity: 0, y: 12 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.65,
+          stagger: 0.075,
+          ease: "power3.out",
+          clearProps: "opacity,transform",
+        },
+      );
     }
     return () => {
+      view?.disconnect();
+      gsap.killTweensOf(travel);
       signal.abort();
       reset();
       anim.forEach((a) => a.kill());
       engine()?.start();
       gsap.set(about, { clearProps: "opacity" });
-      gsap.set(hero, { clearProps: "opacity" });
+      gsap.set([hero, idle, ...lines, ...details, $(".shade")], { clearProps: "opacity,transform" });
       hero.hidden = false;
       hero.inert = false;
     };
@@ -424,83 +377,81 @@ export function Hero({ engine, reduced, onStage }: Props) {
   return (
     <section ref={root} className={"cinema" + (reduced ? " still" : "")} onClick={() => start.current()}>
       <div className="film-wrap">
-        {reduced ? (
-          <img alt="" src="/media/entry.webp" />
-        ) : (
+        {!reduced && (
           <>
-            <Track name="idle" />
             <Track name="dive" />
             <Track name="return" />
           </>
         )}
+        <picture className="exterior">
+          <source media="(max-width: 990px)" srcSet="/images/plate-execute.webp" />
+          <img
+            alt=""
+            fetchPriority="high"
+            src="/images/plate-execute.webp"
+            srcSet={plateSrcSet("/images/plate-execute.webp")}
+            sizes="(max-aspect-ratio: 16/9) 178vh, 100vw"
+          />
+        </picture>
+        {!reduced && <canvas className="optics" aria-hidden="true" />}
       </div>
       <div className="shade" />
       <div className="intro">
         <div className="intro-core">
-          <div className="details corner mono" data-decode="copy">
-            Execution assurance
-          </div>
-          <h1 aria-label="Execution is not proof.">
-            <span className="claim" data-decode="claim">
-              Execution
-            </span>
+          <div className="kicker mono details">Execution assurance for intelligent systems</div>
+          <h1 aria-label="Your agents can execute. Can you prove the outcome?">
             <span className="claim">
-              <span data-decode="claim">is not proof</span>
-              <em>.</em>
+              Your agents <br />
+              can execute.
+            </span>{" "}
+            <span className="claim">
+              Can you prove <br />
+              the outcome?
             </span>
           </h1>
-          <p className="details" data-decode="copy">
-            Workflo coordinates AI agents, checks their work against your rules and shows the evidence
-            behind each decision.
+          <p className="details">
+            Workflo lets you define what AI agents can do, verify what changed and keep the evidence behind
+            each decision.
           </p>
-          <div className="actions">
-            <button
-              className="action details"
-              onClick={(e) => {
-                e.stopPropagation();
-                start.current();
-              }}
-            >
-              <span data-decode="button">{reduced ? "Explore the run" : "Enter Workflo"}</span>
-              <Arrow angle={reduced ? 90 : 0} />
+          <div className="hero-links details" onClick={(e) => e.stopPropagation()}>
+            <Link to="/early-access" className="action">
+              Request early access <Arrow angle={-45} />
+            </Link>
+            <button className="film-action" onClick={() => start.current()}>
+              <svg width="25" height="25" viewBox="0 0 26 26" aria-hidden="true">
+                <circle cx="13" cy="13" r="12" stroke="currentColor" fill="none" />
+                <path d="M11 8.5l7 4.5-7 4.5z" fill="currentColor" />
+              </svg>
+              Explore how it works
             </button>
-            {!reduced && (
-              <button
-                className="skip-film"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  skip.current();
-                }}
-              >
-                Skip intro <Arrow angle={90} />
-              </button>
-            )}
           </div>
-        </div>
-        <div className="boot mono" aria-hidden="true">
-          {reduced ? boot : <span className="boot-text" />}
-          <b>_</b>
-        </div>
-        <div className="deck-line">
-          <span />
-          <span />
-          <span />
         </div>
       </div>
       {!reduced && (
-        <div className="load" aria-hidden="true">
-          <div className="load-unit">
-            <div className="load-title">
-              Workflo <span className="count">000</span>
-            </div>
-            <div className="segments">
-              {Array.from({ length: 25 }, (_, i) => (
-                <i key={i} />
-              ))}
-            </div>
-            <span className="load-status mono">Preparing environment</span>
-          </div>
-        </div>
+        <button
+          className="motion-control"
+          aria-pressed={paused}
+          aria-label={paused ? "Resume motion" : "Pause motion"}
+          onClick={(e) => {
+            e.stopPropagation();
+            toggle.current();
+          }}
+        >
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true">
+            <path d={paused ? "M5 3L17 10L5 17Z" : "M5 3H8V17H5ZM12 3H15V17H12Z"} />
+          </svg>
+        </button>
+      )}
+      {!reduced && (
+        <button
+          className="skip-shot"
+          onClick={(e) => {
+            e.stopPropagation();
+            start.current();
+          }}
+        >
+          Skip intro <Arrow angle={90} />
+        </button>
       )}
     </section>
   );

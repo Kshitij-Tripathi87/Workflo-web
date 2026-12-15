@@ -48,30 +48,80 @@ export const steps = [
     "WF-042",
   ],
 ];
+export const lifecycle = [
+  [
+    "Connect",
+    "Identify the repository, tools and target service. Confirm which account can access each resource.",
+    "Resources",
+    "Revision and target",
+  ],
+  [
+    "Define",
+    "Write down the expected state, the checks that will prove it and the limits on time, cost and permissions.",
+    "Policy",
+    "Scope and success criteria",
+  ],
+  [
+    "Prepare",
+    "Select an approved runner, check dependencies and isolate the workspace. Stop if any prerequisite is missing.",
+    "Environment",
+    "Authorized runner",
+  ],
+  [
+    "Execute",
+    "Assign the steps to agents. Enforce the policy on each action and record any retries as separate attempts.",
+    "Activity",
+    "Operations and outputs",
+  ],
+  [
+    "Observe",
+    "Collect events, artifacts and a fresh observation of the target. Associate each one with this attempt.",
+    "Observation",
+    "Actual system state",
+  ],
+  [
+    "Verify",
+    "Compare the observations with the agreed rule. Keep failures, untested scope and missing evidence distinct.",
+    "Assessment",
+    "Expected vs. observed",
+  ],
+  [
+    "Decide",
+    "Use the evidence and policy to classify the outcome. Leave the release decision with the authorized reviewer.",
+    "Outcome",
+    "Decision and reason",
+  ],
+  [
+    "Prove",
+    "Keep the policy, inputs, actions, observations and verification results together so a reviewer can trace the outcome.",
+    "Record",
+    "Reviewable receipt",
+  ],
+] as const;
 export const agents = [
   [
     "Analyst",
     "Connect & define",
-    "What must hold?",
-    "A customer clicks Pay twice. The Analyst sets the rule for checkout and limits the run to a test ledger.",
+    "What should change?",
+    "The Analyst maps dependencies and defines success before work starts. For a release, that could mean every replica serving the approved revision.",
   ],
   [
     "Explorer",
     "Prepare & execute",
-    "What actually ran?",
-    "The Explorer sends two clicks from a sandbox. Both requests succeed. Neither response tells us how many charges settled.",
+    "What can run?",
+    "The Explorer carries out the permitted steps in the chosen environment. It records tool calls, outputs and any action a policy prevents.",
   ],
   [
     "Judge",
     "Observe & verify",
     "What changed?",
-    "The Judge checks the ledger. Both replays show two charges. A single click in the control creates just one.",
+    "The Judge checks the target independently. A finished deployment still fails its rule if a replica serves the wrong revision.",
   ],
   [
     "Reporter",
     "Decide & prove",
-    "What can we prove?",
-    "The Reporter ties the failed rule to the revision, charge IDs and control. A reviewer can trace the decision back to the ledger.",
+    "What supports the decision?",
+    "The Reporter links the policy, activity, checks and missing evidence in a receipt. A reviewer can trace each finding to its source.",
   ],
 ];
 export const outcomes = [
