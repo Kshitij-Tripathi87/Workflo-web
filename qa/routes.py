@@ -36,6 +36,8 @@ with sync_playwright() as p:
     q.mouse.move(w*.6,box['y']+box['height']/2);q.mouse.down();q.mouse.move(w*.3,box['y']+box['height']/2,steps=10);q.mouse.up()
     assert q.locator('.filmstrip article[aria-hidden=false] h3').inner_text()=='Ledger extract'
     q.mouse.wheel(0,100);q.mouse.wheel(0,100);q.wait_for_timeout(680)
+    assert q.locator(".filmstrip article[aria-hidden=false] h3").inner_text()=="Control & replays"
+    q.mouse.wheel(0,100);q.wait_for_timeout(350)
     assert q.locator('.filmstrip article[aria-hidden=false] h3').inner_text()=='Decision receipt'
     prior=q.evaluate('scrollY');q.mouse.wheel(0,300);q.wait_for_timeout(250);assert q.evaluate('scrollY')>prior
     if w==390:

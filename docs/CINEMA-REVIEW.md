@@ -17,7 +17,22 @@ The opening holds a wide three-quarter view of the facility, moves down the cent
 
 The 3840 × 2160 test selected the widest encode and an equally sized motion canvas. The 375, 390 and 768 tests selected the smallest image. Encoded dimensions do not establish native capture detail. Obtain native UHD stills and a 3840 × 2160 film master before claiming native UHD throughout. The site does not ship an enlarged movie.
 
-## Checks
+## Visitor-controlled pacing
+
+The timer has been removed. The camera starts on deliberate input, with a nine-second entry, a five-second pull-out and a direct skip. The four agents each have 50% more space. A 600 px wheel movement now advances 32% of a chapter instead of 67% on a 900 px high screen.
+
+Paired Chromium tests used identical inputs on the earlier and revised builds. A reverse gesture returned the page to zero in all four cases. The larger touch swipe below was measured after leaving the hero.
+
+| Input | Previous | Revised |
+| --- | --- | --- |
+| Desktop 6 px wheel movement on the hero | Entered film | Stayed on hero |
+| Phone 32 px vertical movement on the hero | Entered film | Stayed on hero |
+| Desktop 600 px wheel movement in the story | 600 px, opening hidden | 432 px, opening fully visible |
+| Phone 420 px swipe in the story | 405 px, opening at 28% opacity | 405 px, opening fully visible |
+
+The phone keeps its native scrolling distance. The extra space comes from the longer scene. See [the motion specification](../MOTION_SPEC.md) for thresholds and timing.
+
+## Earlier checks before the pacing revision
 
 The Playwright harness fulfilled local requests from Vite dist in memory. These results exclude hosting, CDN and production network latency. Screenshots were collected separately from the performance sample.
 
@@ -26,7 +41,7 @@ The Playwright harness fulfilled local requests from Vite dist in memory. These 
 - Fourteen route cases at each main size included the pricing and security pages, docs, history navigation, missing page and both forms. Form responses were simulated. No live lead was sent. No application exceptions or console errors. SwiftShader logged GPU stalls on pixel reads.
 - Build, 15 frontend tests, 8 backend tests, local CDK synthesis and route, API and edge assertions passed. The unit tests cover older modules and handlers. The browser suite covers motion. Three npm audits, repository and distribution secret scans and public source map check were clean. No infrastructure deployment.
 
-## Performance and limits
+## Earlier performance baseline and limits
 
 | Viewport | Idle callback rate | Active callback rate | Idle / active WebGL draw calls | Largest unexpected layout shift total |
 | --- | ---: | ---: | ---: | ---: |

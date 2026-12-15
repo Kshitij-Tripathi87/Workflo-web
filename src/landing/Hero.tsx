@@ -4,6 +4,7 @@ import type Lenis from "lenis";
 import { Arrow } from "./Brand";
 import { decode } from "./decode";
 import { Link } from "../lib/router";
+import { gesture, wheelPixels } from "./pacing";
 import { optics } from "./optics";
 import { plateSrcSet } from "../scene/plates";
 
@@ -64,13 +65,15 @@ export function Hero({ engine, reduced, onStage }: Props) {
     const timeline = () => track(gsap.timeline());
     let mode = "",
       touch = 0,
+      touchX = 0,
+      swiped = false,
       upAt = 0,
       lastUp = 0;
-    let auto: gsap.core.Tween | undefined,
-      view: IntersectionObserver | undefined,
-      seq: gsap.core.Timeline | undefined;
+    const wheel = gesture();
+    let view: IntersectionObserver | undefined, seq: gsap.core.Timeline | undefined;
     const set = (name: string) => {
       mode = name;
+      wheel.reset();
       hero.dataset.phase = name;
       anim.forEach((a) => {
         if (a.progress() === 1) anim.delete(a);
@@ -81,7 +84,6 @@ export function Hero({ engine, reduced, onStage }: Props) {
       void v.play().catch(() => {});
     };
     function reset() {
-      auto?.kill();
       seq?.kill();
       gsap.ticker.remove(draw);
       [dive, back].forEach((v) => v?.pause());
@@ -125,19 +127,20 @@ export function Hero({ engine, reduced, onStage }: Props) {
       if (mode !== "idle" || document.querySelector(".menu-rows")) return;
       gsap.ticker.add(draw);
       seq?.progress(1);
-      auto?.kill();
       set("dive");
       cursor.classList.remove("on");
       dive.currentTime = 0;
-      play(dive);
+      // Let the title clear before the passage opens. Preserve the film's frame cadence.
       seq = timeline()
+        .call(() => play(dive), [], 1)
         .fromTo(dive, { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "sine.inOut" }, 0)
-        .to(travel, { seconds: 6.16, duration: 6.16, ease: "none" }, 0)
-        .to(idle, { opacity: 0, duration: 0.62, ease: "sine.inOut" }, 0.82)
-        .to(".shade", { opacity: 0, duration: 1.8, ease: "sine.inOut" }, 0.35)
-        .to(lines, { xPercent: (i) => (i === 0 ? -100 : 100), duration: 1.5, ease: "power4.in" }, 0)
-        .to(details, { opacity: 0, duration: 1.1, ease: "power3.in" }, 0)
-        .to(lines, { opacity: 0, duration: 0.42, ease: "power2.in" }, 0.96)
+        // The projection already eases the camera. A linear clock avoids double acceleration.
+        .to(travel, { seconds: 6.16, duration: 7.45, ease: "none" }, 0.85)
+        .to(idle, { opacity: 0, duration: 1, ease: "sine.inOut" }, 1.55)
+        .to(".shade", { opacity: 0, duration: 2.4, ease: "sine.inOut" }, 0.55)
+        .to(lines, { xPercent: (i) => (i === 0 ? -100 : 100), duration: 2.25, ease: "power3.in" }, 0)
+        .to(details, { opacity: 0, duration: 1.45, ease: "power2.in" }, 0)
+        .to(lines, { opacity: 0, duration: 0.8, ease: "sine.inOut" }, 1.04)
         .call(
           () => {
             intro.inert = true;
@@ -145,10 +148,10 @@ export function Hero({ engine, reduced, onStage }: Props) {
           [],
           1.05,
         )
-        .call(reveal, [], 5.16)
-        .to(about, { opacity: 1, duration: 0.55 }, 5.16)
-        .to(hero, { opacity: 0, duration: 2, ease: "none" }, 5.66)
-        .call(ready, [], 7.66);
+        .call(reveal, [], 6.3)
+        .to(about, { opacity: 1, duration: 0.95 }, 6.3)
+        .to(hero, { opacity: 0, duration: 2.35, ease: "sine.inOut" }, 6.65)
+        .call(ready, [], 9);
     }
     function returnHome() {
       if (mode !== "story" || reduced) return;
@@ -168,16 +171,16 @@ export function Hero({ engine, reduced, onStage }: Props) {
       gsap.set(".film-wrap", { xPercent: 0, scale: 1 });
       gsap.set(back, { opacity: 1 });
       back.currentTime = 1;
-      back.playbackRate = 1.4;
+      back.playbackRate = 1;
       play(back);
       seq = timeline()
         .to(hero, { opacity: 1, duration: 0.5 }, 0)
-        .to(travel, { seconds: 0, duration: 3.7, ease: "none" }, 0)
-        .to(idle, { opacity: 1, duration: 0.65, ease: "sine.inOut" }, 2.78)
-        .to(".shade", { opacity: 1, duration: 1.6, ease: "sine.inOut" }, 2)
-        .to(lines, { xPercent: 0, duration: 1.5, ease: "power4.out" }, 3.15)
-        .to(details, { opacity: 1, duration: 0.6 }, 3.15)
-        .to(back, { opacity: 0, duration: 0.45 }, 3.25)
+        .to(travel, { seconds: 0, duration: 5.17, ease: "none" }, 0)
+        .to(idle, { opacity: 1, duration: 0.95, ease: "sine.inOut" }, 3.45)
+        .to(".shade", { opacity: 1, duration: 1.9, ease: "sine.inOut" }, 3.08)
+        .to(lines, { xPercent: 0, duration: 1.65, ease: "power3.out" }, 4.25)
+        .to(details, { opacity: 1, duration: 0.86 }, 4.28)
+        .to(back, { opacity: 0, duration: 0.65 }, 4.52)
         .call(
           () => {
             back.pause();
@@ -188,7 +191,7 @@ export function Hero({ engine, reduced, onStage }: Props) {
             gsap.set(about, { opacity: 0 });
           },
           [],
-          3.7,
+          5.17,
         );
     }
     function intent(down: boolean) {
@@ -198,7 +201,7 @@ export function Hero({ engine, reduced, onStage }: Props) {
           enter();
         } else if (
           mode === "dive" &&
-          (dive.currentTime > 3.2 || (!dive.readyState && (seq?.time() ?? 0) > 3.2))
+          (dive.currentTime > 3.2 || (!dive.readyState && (seq?.time() ?? 0) > 4.2))
         )
           jump(true);
         return;
@@ -216,13 +219,21 @@ export function Hero({ engine, reduced, onStage }: Props) {
     window.addEventListener(
       "wheel",
       (e) => {
-        if (e.deltaY && !e.ctrlKey) intent(e.deltaY > 0);
+        if (e.ctrlKey || e.shiftKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+        const dy = wheelPixels(e);
+        if (mode === "story") {
+          if (Math.abs(dy) >= 4) intent(dy > 0);
+          return;
+        }
+        if (wheel.push(dy, mode === "dive" ? 240 : 140, performance.now())) intent(dy > 0);
       },
       opts,
     );
     window.addEventListener(
       "touchstart",
       (e) => {
+        swiped = e.touches.length !== 1;
+        touchX = e.touches[0].clientX;
         touch = e.touches[0].clientY;
       },
       opts,
@@ -230,11 +241,18 @@ export function Hero({ engine, reduced, onStage }: Props) {
     window.addEventListener(
       "touchmove",
       (e) => {
-        const y = e.touches[0].clientY;
-        if (Math.abs(y - touch) > 12) {
-          intent(y < touch);
-          touch = y;
+        if (swiped || e.touches.length !== 1) return;
+        const { clientX, clientY } = e.touches[0];
+        const distance = touch - clientY;
+        if (Math.abs(distance) <= Math.abs(touchX - clientX)) return;
+        if (mode === "story") {
+          if (Math.abs(distance) < 12) return;
+          touch = clientY;
+        } else {
+          if (Math.abs(distance) < (mode === "dive" ? 120 : 80)) return;
+          swiped = true;
         }
+        intent(distance > 0);
       },
       opts,
     );
@@ -249,7 +267,10 @@ export function Hero({ engine, reduced, onStage }: Props) {
           if (e.key === "Home" && scrollY === 0) returnHome();
           else intent(false);
         } else if ([" ", "Enter", "ArrowDown", "PageDown"].includes(e.key)) {
-          if (mode !== "story") e.preventDefault();
+          if (mode !== "story") {
+            e.preventDefault();
+            if (e.repeat) return;
+          }
           intent(true);
         }
       },
@@ -274,7 +295,14 @@ export function Hero({ engine, reduced, onStage }: Props) {
       () => {
         if (reduced) return;
         const v = mode === "dive" ? dive : mode === "return" ? back : null;
-        if (v) document.hidden ? v.pause() : play(v);
+        if (!v) return;
+        if (document.hidden) {
+          seq?.pause();
+          v.pause();
+        } else {
+          seq?.resume();
+          if (!v.ended && (v === back || (seq?.time() ?? 0) >= 1)) play(v);
+        }
       },
       opts,
     );
@@ -289,11 +317,9 @@ export function Hero({ engine, reduced, onStage }: Props) {
       frozen = !frozen;
       pause(frozen);
       if (frozen) {
-        auto?.pause();
         gsap.ticker.remove(draw);
       } else {
         gsap.ticker.add(draw);
-        auto?.resume();
       }
     };
     start.current = () => (mode === "dive" ? jump() : enter());
@@ -333,20 +359,6 @@ export function Hero({ engine, reduced, onStage }: Props) {
           ease: "power3.out",
           clearProps: "opacity,transform",
         },
-      );
-      auto = track(gsap.delayedCall(7.3, enter));
-      const cancelAuto = () => {
-        auto?.kill();
-        auto = undefined;
-      };
-      document.querySelector(".mast")?.addEventListener("pointermove", cancelAuto, opts);
-      document.addEventListener("focusin", cancelAuto, opts);
-      document.addEventListener(
-        "visibilitychange",
-        () => {
-          if (document.hidden) cancelAuto();
-        },
-        opts,
       );
     }
     return () => {
@@ -418,6 +430,7 @@ export function Hero({ engine, reduced, onStage }: Props) {
       {!reduced && (
         <button
           className="motion-control"
+          aria-pressed={paused}
           aria-label={paused ? "Resume motion" : "Pause motion"}
           onClick={(e) => {
             e.stopPropagation();

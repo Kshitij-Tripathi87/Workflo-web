@@ -251,6 +251,9 @@ body {
   opacity: 0.07;
   animation: grain 1s steps(1) infinite;
 }
+.cinema[data-phase="idle"]:has(.motion-control[aria-pressed="true"]):before {
+  animation-play-state: paused;
+}
 @keyframes grain {
   0% {
     transform: translate(-4%, 3%);
@@ -348,9 +351,6 @@ body {
 }
 .pointer-note .glyph:after {
   color: var(--ink);
-}
-.story {
-  height: 560svh;
 }
 .stage {
   position: sticky;
@@ -470,9 +470,20 @@ body {
   z-index: 5;
 }
 .stage-rail button {
+  position: relative;
   width: 44px;
   min-height: 44px;
   justify-content: center;
+}
+.rail-progress {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.stage-rail button:hover {
+  color: var(--amber);
 }
 .slashes {
   display: flex;
@@ -480,6 +491,9 @@ body {
   transform: skew(-24deg);
 }
 .slashes i {
+  transition:
+    background-color 0.45s,
+    border-color 0.45s;
   width: 8px;
   height: 18px;
   border: 1px solid #ffffff80;
@@ -642,9 +656,6 @@ body {
     font-size: clamp(16px, 2.05svh, 21px);
     max-width: 41ch;
     margin: 2.2svh 0 3.2svh;
-  }
-  .story {
-    height: 500svh;
   }
   .hardware {
     width: 100%;

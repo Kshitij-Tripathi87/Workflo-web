@@ -30,15 +30,20 @@ def record(key):
  results[key]=page.evaluate("""()=>({...metrics,heap:performance.memory?.usedJSHeapSize,video:[...document.querySelectorAll('video')].map(v=>[v.className,v.currentSrc.split('/').pop(),v.videoWidth,v.getVideoPlaybackQuality().droppedVideoFrames,v.getVideoPlaybackQuality().totalVideoFrames]),resources:performance.getEntriesByType('resource').map(r=>[r.name.split('/').pop(),r.transferSize])})""")
  (out/'results.json').write_text(json.dumps(dict(results=results,console=issues),indent=2))
 def scroll(y):
- diff=y-page.evaluate('scrollY')
- page.mouse.move(40,120)
- page.mouse.wheel(0,diff)
- page.wait_for_function('y=>Math.abs(y-scrollY)<3',arg=y,timeout=12000)
- page.wait_for_timeout(900)
-def swipe(up):
+ # Exercise real wheel input, including the new travel limit per impulse.
+ page.mouse.move(34,120)
+ for _ in range(14):
+  diff=y-page.evaluate('scrollY')
+  if abs(diff)<3:break
+  step=max(-h*.73,min(h*.73,diff))
+  page.mouse.wheel(0,round(step/.72))
+  page.wait_for_timeout(1510)
+ page.wait_for_function('y=>Math.abs(y-scrollY)<3',arg=y,timeout=5000)
+ page.wait_for_timeout(450)
+def swipe(up,step=.041):
  c=page.context.new_cdp_session(page)
  for i in range(13):
-  y=h*(.78-.041*i if up else .2+.041*i)
+  y=h*(.78-step*i if up else .2+step*i)
   c.send('Input.dispatchTouchEvent',{'type':'touchStart' if not i else 'touchMove','touchPoints':[{'x':134,'y':y}]})
   page.wait_for_timeout(85)
  c.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
@@ -52,7 +57,7 @@ with sync_playwright() as p:
   wait=page.wait_for_timeout
   phase('idle')
   if w not in (1440,390):
-   # Pause before a high-resolution screenshot can outlast the automatic entry cue.
+   # Check the atmosphere control independently of film entry.
    page.locator('.motion-control').click()
    assert page.get_by_label("Resume motion").is_visible()
    page.mouse.move(10, 200)
@@ -69,9 +74,15 @@ with sync_playwright() as p:
    if w<=990:assert media['still']=='plate-execute.webp'
   check_intro()
   if w==1440:
-   phase('dive');wait(520);snap('dive-start');wait(2160);snap('dive-middle')
+   wait(7500)
+   page.mouse.wheel(0,6);wait(410)
+   assert page.locator('.cinema').get_attribute('data-phase')=='idle'
+   page.mouse.wheel(0,210)
+   phase('dive');wait(700);snap('dive-start');wait(1850);snap('dive-middle')
    page.wait_for_function("document.querySelector('.dive').currentTime>5.65");snap('endpoint')
   elif w==390:
+   swipe(True,.003)
+   assert page.locator('.cinema').get_attribute('data-phase')=='idle'
    page.get_by_role("button",name="Explore how it works").tap()
    phase("dive")
    page.keyboard.press("Escape")
@@ -85,9 +96,10 @@ with sync_playwright() as p:
     page.locator('.menu-switch').tap();wait(850);snap('menu');page.keyboard.press('Escape')
     swipe(True);wait(500);assert page.evaluate('scrollY>0')
    for n,(t,label) in enumerate([(1,'analyst'),(1.5,'define'),(2,'explorer'),(2.5,'execute'),(3,'judge'),(3.5,'verify'),(4,'reporter')]):
-    scroll(round((t-.21 if w==390 and t%1 else t)*h));snap(label)
+    scroll(round((t-.21 if w==390 and t%1 else t)*h*1.5));snap(label)
+    assert page.locator('.slashes .lit').count()==int(t),label
    record(str(w)+'-story')
-   scroll(h*2);snap('reverse')
+   scroll(h*3);snap('reverse')
    scroll(0)
    for i in range(12):
     page.mouse.wheel(0,-60);wait(120)
@@ -108,12 +120,22 @@ with sync_playwright() as p:
    snap('outcomes')
    top=page.locator('.evidence').evaluate('e=>e.offsetTop')
    scroll(top+24);snap('carousel')
-   page.locator('.filmstrip').focus()
+   # One flick must not queue a second record. A deliberate reversal still works.
+   row=page.locator('.filmstrip')
+   row.hover()
+   for _ in range(4):page.mouse.wheel(0,72);wait(55)
+   wait(850)
+   assert page.locator('.dots button').nth(2).get_attribute('aria-pressed')=='true'
+   page.mouse.wheel(0,-140);wait(650)
+   assert page.locator('.dots button').nth(1).get_attribute('aria-pressed')=='true'
+   row.focus()
    for i in range(3):page.keyboard.press('ArrowRight')
    wait(1600);snap('receipt')
    page.locator('.finale').scroll_into_view_if_needed();wait(800);snap('cta')
   else:
-   scroll(h);snap('panel')
+   page.locator('.stage-rail button').click()
+   page.wait_for_function('Math.abs(scrollY-innerHeight*1.5)<3',timeout=10000)
+   wait(1000);snap('panel')
   record(str(w));page.close()
  b.close()
 print('Browser results',len(results),'Console',issues[:8]);assert not [m for m in issues if 'ReadPixels' not in str(m)]

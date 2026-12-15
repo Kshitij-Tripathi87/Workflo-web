@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { Arrow } from "./Brand";
+import { gesture, wheelPixels } from "./pacing";
 import { records } from "../content/run";
 import { RecordRows } from "./Story";
 export function Evidence({ reduced }: { reduced: boolean }) {
@@ -18,10 +19,8 @@ export function Evidence({ reduced }: { reduced: boolean }) {
       v = 0,
       drag = false,
       down = 0,
-      start = 0,
-      last = 0,
-      queued = 0,
-      timer = 0;
+      start = 0;
+    const wheel = gesture();
     function paint() {
       const step = items[0].offsetWidth * 0.95;
       items.forEach((card, i) => {
@@ -108,28 +107,16 @@ export function Evidence({ reduced }: { reduced: boolean }) {
       },
       options,
     );
-    function advance(dir: number) {
-      last = performance.now();
-      move(goal + dir);
-      queued = 0;
-      timer = window.setTimeout(() => {
-        if (queued) advance(queued);
-      }, 500);
-    }
     row.addEventListener(
       "wheel",
       (e) => {
         if (e.ctrlKey || drag) return;
-        const d = Math.sign(Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY);
+        const delta = wheelPixels(e, Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY);
+        const d = Math.sign(delta);
         if (goal + d < 0 || goal + d >= items.length || !d) return;
         e.preventDefault();
         e.stopPropagation();
-        if (performance.now() - last < 500) {
-          queued = d;
-          return;
-        }
-        clearTimeout(timer);
-        advance(d);
+        if (wheel.push(delta, 100, performance.now())) move(goal + d);
       },
       { ...options, passive: false },
     );
@@ -137,7 +124,6 @@ export function Evidence({ reduced }: { reduced: boolean }) {
     resize.observe(row);
     paint();
     return () => {
-      clearTimeout(timer);
       resize.disconnect();
       gsap.ticker.remove(tick);
       sig.abort();

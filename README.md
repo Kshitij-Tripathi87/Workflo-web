@@ -33,7 +33,7 @@ Start with [the implementation assessment](docs/ASSESSMENT.md), [design](DESIGN.
 
 ```sh
 bash qa/preflight.sh
-bun test ./src/landing/motion/phases.test.ts ./src/content/booking.test.ts
+bun test ./src/landing/pacing.test.ts ./src/landing/motion/phases.test.ts ./src/content/booking.test.ts
 detect-secrets scan --no-verify --exclude-files '(^|/)(package-lock.json|bun.lock)'
 detect-secrets scan --no-verify --all-files dist
 ```

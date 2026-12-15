@@ -6,6 +6,7 @@ import { useCallback, useLayoutEffect, useState, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
+import { wheelGain } from "../landing/pacing";
 import { useReducedMotion } from "../lib/hooks";
 import { Navbar } from "../landing/Navbar";
 import { Hero } from "../landing/Hero";
@@ -28,7 +29,25 @@ export function Landing() {
       return () => {
         history.scrollRestoration = prev;
       };
-    const lenis = new Lenis({ autoRaf: false, duration: 1 });
+    const lenis: Lenis = new Lenis({
+      autoRaf: false,
+      duration: 1.35,
+      easing: (t) => 1 - (1 - t) ** 4,
+      wheelMultiplier: wheelGain,
+      virtualScroll(input) {
+        if (input.event.type !== "wheel") return true;
+        // Bound momentum still in flight. Reversing immediately cancels that distance.
+        const pending = lenis.targetScroll - lenis.animatedScroll;
+        const limit = innerHeight * 0.8;
+        const delta = input.deltaY;
+        if (!delta) return true;
+        const ahead = pending * delta < 0 ? 0 : pending;
+        const next = Math.max(-limit, Math.min(limit, ahead + delta));
+        // A zero delta is passed to the browser as a native wheel by Lenis.
+        input.deltaY = next - pending || Math.sign(delta) * 0.01;
+        return true;
+      },
+    });
     ref.current = lenis;
     if (!history.state?.seen && !location.hash) lenis.stop();
     const tick = (time: number) => lenis.raf(time * 1000);
