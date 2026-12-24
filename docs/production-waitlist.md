@@ -11,11 +11,11 @@ Do not enable until privacy, independent review, operational checks, and real Tu
 
 ## Before launch
 
-1. Select an operator and contact, retention period and deletion process, then review privacy notice, lawful basis, signup disclosure and any applicable marketing consent. The current provisional notice is not sufficient for a live waitlist.
+1. Select an operator and contact, implement the deletion process for the selected retention policy (until the waitlist closes), then review privacy notice, lawful basis, signup disclosure and any applicable marketing consent. The current provisional notice is not sufficient for a live waitlist.
 2. Provision a distinct production D1 database and apply the migration; do not reuse staging data. Set least-privilege access and verify backups, restore, exports and erasure procedures including backups.
 3. Create and configure a real Turnstile widget for the exact production hostname, place the secret in Cloudflare's secret store, and verify behavior with actual fresh and replayed tokens.
 4. Configure and remotely verify a rate limiter and appropriate Cloudflare WAF controls. Cloudflare's rate-limit counters are per location and approximate; make no global guarantee. Verify no user data or token appears in logs. Set up alerts and quota monitoring.
 5. Run staging and production-like acceptance tests: successful submission, duplicate, invalid/expired/replayed token, hostname and action mismatch, disabled/missing configuration, database and limiter failure, over-limit, mobile and accessibility.
 6. Verify the deployment has no unexpected automatic exposure. Open only after explicit launch approval; until then omit `WAITLIST_ENABLED` or set it to `false`. Rollback by disabling the flag and redeploying, and verify both GET and POST are closed.
 
-The current production project remains unchanged. Rate-limit binding compatibility with the existing Pages Direct Upload deployment is not yet verified. Data retention is not automated until its policy is chosen.
+The current production project remains unchanged. Rate-limit binding compatibility with the existing Pages Direct Upload deployment is not yet verified. The selected policy is retention until the waitlist closes. Deletion on closure (including backups and individual requests) is not implemented; verify and document the actual execution before launch.
