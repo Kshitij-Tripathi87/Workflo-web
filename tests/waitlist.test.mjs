@@ -7,7 +7,7 @@ import { onRequest } from '../functions/api/waitlist.js';
 const hostname = 'workflo-waitlist-stage.pages.dev';
 const origin = 'https://' + hostname;
 const noticeVersion = 'staging-v1';
-const valid = { email: 'workflo-qa-local@example.test', token: 'test-token', noticeVersion };
+const valid = { email: 'workflo-qa-local@example.test', token: 'test-token', noticeVersion, consent: true };
 const url = origin + '/api/waitlist';
 const jsonHeaders = { 'Content-Type': 'application/json', Origin: origin };
 
@@ -93,6 +93,9 @@ test('Pages waitlist request, validation and storage lifecycle', async t => {
     live.TURNSTILE_SECRET_KEY = 'configured';
     assert.equal((await send(valid,liveHeaders,live,liveUrl)).status,503);
     live.WAITLIST_ENABLED = 'true';
+    assert.equal((await send({...valid,consent:false},liveHeaders,live,liveUrl)).status,400);
+    assert.equal((await send({...valid,consent:'true'},liveHeaders,live,liveUrl)).status,400);
+    assert.equal(count(),1);
     const failingRateDb = {...live,DB:{prepare:()=>({bind:()=>({first:async()=>{throw Error('down')}})})}};
     assert.equal((await send(valid,liveHeaders,failingRateDb,liveUrl)).status,503);
     assert.equal((await send(valid,{...liveHeaders,Origin:'https://other.pages.dev'},{...live,WAITLIST_HOSTNAME:'other.pages.dev'},'https://other.pages.dev/api/waitlist')).status,503);
