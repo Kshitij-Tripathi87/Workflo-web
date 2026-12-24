@@ -84,17 +84,24 @@ test('Pages waitlist request, validation and storage lifecycle', async t => {
     assert.equal(count(),1);
   });
   await t.test('live mode requires real keys and both matching hostname and action', async () => {
-    const liveOrigin = 'https://workflo.example';
+    const liveOrigin = 'https://workflolabs.pages.dev';
     const liveUrl = liveOrigin + '/api/waitlist';
     const liveHeaders = {...jsonHeaders,Origin:liveOrigin};
-    const live = {...env,WAITLIST_MODE:'live',WAITLIST_HOSTNAME:'workflo.example',TURNSTILE_SITE_KEY:'configured'};
+    const live = {...env,WAITLIST_MODE:'live',WAITLIST_HOSTNAME:'workflolabs.pages.dev',TURNSTILE_SITE_KEY:'configured'};
     assert.equal((await send(valid,liveHeaders,live,liveUrl)).status,503);
     live.TURNSTILE_SECRET_KEY = 'configured';
-    fetchResult = {success:true,hostname:'workflo.example',action:'wrong'};
+    live.WAITLIST_LIMITER = {limit: async () => ({success:true})};
+    assert.equal((await send(valid,liveHeaders,live,liveUrl)).status,503);
+    live.WAITLIST_ENABLED = 'true';
+    assert.equal((await send(valid,liveHeaders,{...live,WAITLIST_LIMITER:undefined},liveUrl)).status,503);
+    assert.equal((await send(valid,liveHeaders,{...live,WAITLIST_LIMITER:{limit:async()=>({success:false})}},liveUrl)).status,429);
+    assert.equal((await send(valid,liveHeaders,{...live,WAITLIST_LIMITER:{limit:async()=>{throw Error('down')}}},liveUrl)).status,503);
+    assert.equal((await send(valid,{...liveHeaders,Origin:'https://other.pages.dev'},{...live,WAITLIST_HOSTNAME:'other.pages.dev'},'https://other.pages.dev/api/waitlist')).status,503);
+    fetchResult = {success:true,hostname:'workflolabs.pages.dev',action:'wrong'};
     assert.equal((await send(valid,liveHeaders,live,liveUrl)).status,422);
     fetchResult = {success:true,hostname:'wrong.example',action:'workflo_waitlist'};
     assert.equal((await send(valid,liveHeaders,live,liveUrl)).status,422);
-    fetchResult = {success:true,hostname:'workflo.example',action:'workflo_waitlist'};
+    fetchResult = {success:true,hostname:'workflolabs.pages.dev',action:'workflo_waitlist'};
     assert.equal((await send({...valid,email:'different@example.test'},liveHeaders,live,liveUrl)).status,200);
     assert.equal(count(),2);
   });

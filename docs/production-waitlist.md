@@ -1,0 +1,21 @@
+# Production waitlist preparation — closed
+
+Do not enable until privacy, independent review, operational checks, and real Turnstile acceptance pass. A successful staging test used published test keys, not a live widget.
+
+## Safeguards in this branch
+
+- Live mode only considers the exact `workflolabs.pages.dev` hostname. It requires `WAITLIST_MODE=live`, `WAITLIST_ENABLED=true`, a D1 binding, versioned notice, non-test Turnstile keys and a `WAITLIST_LIMITER` binding. None are configured by this change.
+- The limiter uses the single key `waitlist-submit`; it is a coarse route-wide per-location brake, not per-user or globally consistent. An unavailable binding blocks signups. Confirm Pages can supply the binding and test limits remotely before enabling. Consider WAF controls and avoid storing raw IP addresses.
+- Turnstile Siteverify must return success, the exact hostname and action. The server rejects missing or replayed tokens when Siteverify rejects them.
+- Do not put secrets in repository files. Restrict D1 and Cloudflare access; do not log addresses or tokens.
+
+## Before launch
+
+1. Select an operator and contact, retention period and deletion process, then review privacy notice, lawful basis, signup disclosure and any applicable marketing consent. The current provisional notice is not sufficient for a live waitlist.
+2. Provision a distinct production D1 database and apply the migration; do not reuse staging data. Set least-privilege access and verify backups, restore, exports and erasure procedures including backups.
+3. Create and configure a real Turnstile widget for the exact production hostname, place the secret in Cloudflare's secret store, and verify behavior with actual fresh and replayed tokens.
+4. Configure and remotely verify a rate limiter and appropriate Cloudflare WAF controls. Cloudflare's rate-limit counters are per location and approximate; make no global guarantee. Verify no user data or token appears in logs. Set up alerts and quota monitoring.
+5. Run staging and production-like acceptance tests: successful submission, duplicate, invalid/expired/replayed token, hostname and action mismatch, disabled/missing configuration, database and limiter failure, over-limit, mobile and accessibility.
+6. Verify the deployment has no unexpected automatic exposure. Open only after explicit launch approval; until then omit `WAITLIST_ENABLED` or set it to `false`. Rollback by disabling the flag and redeploying, and verify both GET and POST are closed.
+
+The current production project remains unchanged. Rate-limit binding compatibility with the existing Pages Direct Upload deployment is not yet verified. Data retention is not automated until its policy is chosen.
