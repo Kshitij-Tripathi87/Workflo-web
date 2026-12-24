@@ -24,7 +24,14 @@ export async function closeWaitlist({ accountId, databaseId, project, token, con
   if (deployment.environment !== 'production' || deployment.latest_stage?.status !== 'success' || !closed(deployment) || deployment.d1_databases?.DB?.id !== databaseId) throw new Error('Active deployment is not confirmed closed or D1 binding differs.');
   const result = await call(`/d1/database/${databaseId}/query`, { method:'POST', body:JSON.stringify({sql:'DELETE FROM waitlist'}) });
   if (!Array.isArray(result) || result.length !== 1 || result[0].success !== true) throw new Error('Deletion outcome uncertain; inspect D1 before retrying.');
-  return { deleted:result[0].meta?.changes ?? null };
+  const check = await call(`/d1/database/${databaseId}/query`, { method:'POST', body:JSON.stringify({sql:'SELECT COUNT(*) AS remaining FROM waitlist'}) });
+  const after = await call(`/pages/projects/${project}`);
+  if (check?.[0]?.success !== true || check[0]?.results?.[0]?.remaining !== 0 ||
+      after?.canonical_deployment?.id !== canonical.id || !closed(after?.deployment_configs?.production) ||
+      after?.deployment_configs?.production?.d1_databases?.DB?.id !== databaseId) {
+    throw new Error('Deletion cannot be confirmed; inspect D1 and deployment before retrying.');
+  }
+  return { deleted:result[0].meta?.changes ?? null, remaining:0 };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
