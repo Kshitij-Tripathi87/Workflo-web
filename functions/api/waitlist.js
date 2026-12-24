@@ -108,6 +108,9 @@ export async function onRequest({request, env}) {
   if (settings.mode === 'staging' && !SYNTHETIC.test(email)) {
     return json(400, { error: 'Staging accepts only workflo-qa-…@example.test addresses.' });
   }
+  if (settings.mode === 'live' && body.consent !== true) {
+    return json(400, { error: 'Please agree to receive early-access updates.' });
+  }
   if (body.noticeVersion !== settings.noticeVersion) {
     return json(409, { error: 'The waitlist notice changed. Reload this page and try again.' });
   }
