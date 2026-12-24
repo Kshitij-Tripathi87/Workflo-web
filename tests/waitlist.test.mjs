@@ -105,5 +105,7 @@ test('Pages waitlist request, validation and storage lifecycle', async t => {
     assert.equal(count(),2);
     for (let i=0;i<17;i++) assert.equal((await send(valid,liveHeaders,live,liveUrl)).status,200);
     assert.equal((await send(valid,liveHeaders,live,liveUrl)).status,429);
+    sql.prepare('UPDATE waitlist_rate_limit SET minute = ?, attempts = 20 WHERE id = 1').run(Math.floor(Date.now()/60000)+1);
+    assert.equal((await send(valid,liveHeaders,live,liveUrl)).status,429, 'clock skew must not reset an existing future window');
   });
 });
