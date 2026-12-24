@@ -118,7 +118,7 @@ export async function onRequest({request, env}) {
       const minute = Math.floor(Date.now() / 60000);
       const row = await env.DB.prepare(
         'INSERT INTO waitlist_rate_limit (id, minute, attempts) VALUES (1, ?, 1) ' +
-        'ON CONFLICT(id) DO UPDATE SET attempts = CASE WHEN minute = excluded.minute THEN attempts + 1 ELSE 1 END, minute = excluded.minute RETURNING attempts'
+        'ON CONFLICT(id) DO UPDATE SET attempts = CASE WHEN excluded.minute <= minute THEN attempts + 1 ELSE 1 END, minute = MAX(minute, excluded.minute) RETURNING attempts'
       ).bind(minute).first();
       if (!row || !Number.isInteger(row.attempts)) throw new Error('rate_limit_invalid');
       if (row.attempts > 20) return json(429, { error: 'Too many requests. Try again later.' }, { 'Retry-After': '60' });
