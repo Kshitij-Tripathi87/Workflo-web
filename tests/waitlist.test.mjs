@@ -15,6 +15,7 @@ test('Pages waitlist request, validation and storage lifecycle', async t => {
   const sql = new DatabaseSync(':memory:');
   t.after(() => sql.close());
   sql.exec(readFileSync(new URL('../migrations/0001_waitlist.sql', import.meta.url), 'utf8'));
+  sql.exec(readFileSync(new URL('../migrations/0002_waitlist_rate_limit.sql', import.meta.url), 'utf8'));
   let fetchResult = { success: true, hostname: 'example.com' };
   let verifyCalls = 0;
   t.mock.method(globalThis, 'fetch', async (target, init) => {
@@ -29,7 +30,7 @@ test('Pages waitlist request, validation and storage lifecycle', async t => {
     DB: { prepare: statement => ({ bind: (...args) => ({ run: async () => {
       sql.prepare(statement).run(...args);
       return { success: true };
-    } }) }) },
+    }, first: async () => sql.prepare(statement).get(...args) || null }) }) },
   };
   const send = (body, headers = jsonHeaders, settings = env, target = url) => onRequest({
     env: settings, request: new Request(target, {method:'POST', headers, body: JSON.stringify(body)}),
@@ -84,18 +85,27 @@ test('Pages waitlist request, validation and storage lifecycle', async t => {
     assert.equal(count(),1);
   });
   await t.test('live mode requires real keys and both matching hostname and action', async () => {
-    const liveOrigin = 'https://workflo.example';
+    const liveOrigin = 'https://workflolabs.pages.dev';
     const liveUrl = liveOrigin + '/api/waitlist';
     const liveHeaders = {...jsonHeaders,Origin:liveOrigin};
-    const live = {...env,WAITLIST_MODE:'live',WAITLIST_HOSTNAME:'workflo.example',TURNSTILE_SITE_KEY:'configured'};
+    const live = {...env,WAITLIST_MODE:'live',WAITLIST_HOSTNAME:'workflolabs.pages.dev',TURNSTILE_SITE_KEY:'configured'};
     assert.equal((await send(valid,liveHeaders,live,liveUrl)).status,503);
     live.TURNSTILE_SECRET_KEY = 'configured';
-    fetchResult = {success:true,hostname:'workflo.example',action:'wrong'};
+    assert.equal((await send(valid,liveHeaders,live,liveUrl)).status,503);
+    live.WAITLIST_ENABLED = 'true';
+    const failingRateDb = {...live,DB:{prepare:()=>({bind:()=>({first:async()=>{throw Error('down')}})})}};
+    assert.equal((await send(valid,liveHeaders,failingRateDb,liveUrl)).status,503);
+    assert.equal((await send(valid,{...liveHeaders,Origin:'https://other.pages.dev'},{...live,WAITLIST_HOSTNAME:'other.pages.dev'},'https://other.pages.dev/api/waitlist')).status,503);
+    fetchResult = {success:true,hostname:'workflolabs.pages.dev',action:'wrong'};
     assert.equal((await send(valid,liveHeaders,live,liveUrl)).status,422);
     fetchResult = {success:true,hostname:'wrong.example',action:'workflo_waitlist'};
     assert.equal((await send(valid,liveHeaders,live,liveUrl)).status,422);
-    fetchResult = {success:true,hostname:'workflo.example',action:'workflo_waitlist'};
+    fetchResult = {success:true,hostname:'workflolabs.pages.dev',action:'workflo_waitlist'};
     assert.equal((await send({...valid,email:'different@example.test'},liveHeaders,live,liveUrl)).status,200);
     assert.equal(count(),2);
+    for (let i=0;i<17;i++) assert.equal((await send(valid,liveHeaders,live,liveUrl)).status,200);
+    assert.equal((await send(valid,liveHeaders,live,liveUrl)).status,429);
+    sql.prepare('UPDATE waitlist_rate_limit SET minute = ?, attempts = 20 WHERE id = 1').run(Math.floor(Date.now()/60000)+1);
+    assert.equal((await send(valid,liveHeaders,live,liveUrl)).status,429, 'clock skew must not reset an existing future window');
   });
 });
