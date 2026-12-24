@@ -35,3 +35,9 @@ Cloudflare D1 Time Travel is always on; on the Free plan the documented recovery
 ## Separate-invocation test
 
 A disposable Pages deployment initiated 30 concurrent browser fetches to an adapted endpoint; each request was a separate invocation. Siteverify was stubbed and the hostname was replaced only in the disposable harness. The browser-rendering call timed out; D1 afterward contained 30 counter attempts and 20 synthetic waitlist records in one recorded minute. The individual response statuses were not collected, so this is partial evidence only, not an end-to-end pass. A first batch crossed a minute boundary. Clock-skew behavior was hardened locally and covered by a unit test. The synthetic rows were deleted and disposable project and database were removed. Real Turnstile and standalone admin CLI credentials remain unverified.
+
+## Real Turnstile verification status
+
+A managed widget was created for workflolabs.pages.dev. Its secret was validated with an intentionally invalid token: Siteverify returned invalid-input-response rather than invalid-input-secret. A browser-rendering attempt did not produce a token before timeout, so real-token success and replay rejection remain unverified. The widget secret has not been bound to production. Do not enable the waitlist on this evidence.
+
+The standalone close-waitlist CLI has not been run against Cloudflare with its own API token; previous disposable tests used an adapter backed by the connected Cloudflare API. Continue to require a properly scoped token, disposable data and explicit verification before calling the credential path tested.
