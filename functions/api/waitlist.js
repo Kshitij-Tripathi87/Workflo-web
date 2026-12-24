@@ -23,7 +23,7 @@ function config(request, env) {
     return { mode, hostname, sitekey: TEST_SITEKEY, noticeVersion: env.WAITLIST_NOTICE_VERSION };
   }
   if (mode === 'live' && env.WAITLIST_ENABLED === 'true' && hostname === 'workflolabs.pages.dev' &&
-      typeof env.WAITLIST_LIMITER?.limit === 'function' && env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY &&
+      env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY &&
       !/^\dx0{10}/.test(env.TURNSTILE_SITE_KEY) && !/^\dx0{10}/.test(env.TURNSTILE_SECRET_KEY) &&
       hostname === 'workflolabs.pages.dev') {
     return { mode, hostname, sitekey: env.TURNSTILE_SITE_KEY, noticeVersion: env.WAITLIST_NOTICE_VERSION };
@@ -111,12 +111,17 @@ export async function onRequest({request, env}) {
   if (body.noticeVersion !== settings.noticeVersion) {
     return json(409, { error: 'The waitlist notice changed. Reload this page and try again.' });
   }
-  // A location-scoped route limit is a coarse abuse guard, not a per-user quota.
-  // Production stays closed if the binding is absent or fails.
+  // One D1 row shared by the deployment: a fixed-window capacity brake, not
+  // per-user fairness. D1 serializes this atomic update; it stores no identity.
   if (settings.mode === 'live') {
     try {
-      const limit = await env.WAITLIST_LIMITER.limit({ key: 'waitlist-submit' });
-      if (limit?.success !== true) return json(429, { error: 'Too many requests. Try again later.' }, { 'Retry-After': '60' });
+      const minute = Math.floor(Date.now() / 60000);
+      const row = await env.DB.prepare(
+        'INSERT INTO waitlist_rate_limit (id, minute, attempts) VALUES (1, ?, 1) ' +
+        'ON CONFLICT(id) DO UPDATE SET attempts = CASE WHEN minute = excluded.minute THEN attempts + 1 ELSE 1 END, minute = excluded.minute RETURNING attempts'
+      ).bind(minute).first();
+      if (!row || !Number.isInteger(row.attempts)) throw new Error('rate_limit_invalid');
+      if (row.attempts > 20) return json(429, { error: 'Too many requests. Try again later.' }, { 'Retry-After': '60' });
     } catch {
       console.warn('waitlist_rate_limit_unavailable');
       return json(503, { error: 'Sign-ups are temporarily unavailable. Try again later.' });
